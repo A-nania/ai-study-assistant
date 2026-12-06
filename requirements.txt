@@ -1,6 +1,6 @@
 streamlit
 google-genai
-pymupdf
+pypdf
 python-docx
 pydantic
 numpy

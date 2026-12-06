@@ -1,21 +1,37 @@
-# 📚 AI Study Assistant
+# StudyForge AI
 
-An interactive AI-powered study companion built with **Streamlit**, **Google Gemini**, and **Pydantic** that turns any PDF, Word, or text document into an active learning workflow.
+An AI-powered active-recall study assistant built with **Streamlit**, **Google Gemini**, and **Pydantic**.
 
 ## Features
-- **Page-Cited Summaries:** Generates a TL;DR, key terms, and section takeaways pinned to exact `[Page X]` numbers.
-- **Interactive Concept Mind Map:** Extracts core concepts and relationships into a draggable knowledge graph.
-- **Socratic Tutor Chat:** Teaches one concept at a time strictly from your uploaded document.
-- **Feynman "Grade My Explanation":** Evaluates your own-words explanation out of 10, flags missing nuances, and cites pages to review.
-- **Adaptive Quiz & Anki Export:** Tracks missed topics, tailors follow-up quizzes to weak spots, and exports targeted flashcards as `.csv`.
+- **Summary & Audio:** Generates page-cited summaries with verified source quotes and a 60-second MP3 audio recap.
+- **Concept Mind Map:** Extracts core concepts and relationships into an interactive knowledge graph.
+- **Teach-Back Tutor:** Streaming Socratic chat plus a Feynman-style explanation grader.
+- **Notes vs. Textbook:** Audits personal class notes against official material for missing concepts and misconceptions.
+- **Quiz & Flashcards:** Structured, validated MCQ quizzes that adapt to weak topics and export Anki `.csv` decks.
 
-## Run Locally
-    git clone <your-repo-url>
+## Project Structure
+    ai-study-assistant/
+    ├── .streamlit/config.toml   # Theme & minimal toolbar config
+    ├── app.py                   # Entry point & page router
+    ├── ui.py                    # Shared CSS, sidebar, & state helpers
+    ├── extract.py               # PDF, DOCX, & TXT extraction
+    ├── schemas.py               # Pydantic JSON schemas
+    ├── ai.py                    # Gemini calls, map-reduce, & validation
+    ├── pages/                   # Modular page views
+    ├── requirements.txt
+    └── .env.example
+
+## Install & Run Locally
+    git clone https://github.com/A-nania/ai-study-assistant.git
     cd ai-study-assistant
     python -m venv .venv
     .venv\Scripts\Activate.ps1
     pip install -r requirements.txt
 
-Create a `.env` file with `GEMINI_API_KEY=your_key`, then run:
+Copy `.env.example` to `.env` and add your key from Google AI Studio:
+
+    GEMINI_API_KEY=your_gemini_api_key_here
+
+Start the app:
 
     streamlit run app.py

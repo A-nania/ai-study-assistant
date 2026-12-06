@@ -1,4 +1,5 @@
 import os
+from core.schemas import DocumentSummary, ConceptMap, FeynmanGrade
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -57,3 +58,62 @@ Document:
         ),
     )
     return ConceptMap.model_validate_json(response.text)
+
+def teach_back_chat(
+    formatted_text: str, chat_history: list[dict], user_message: str
+) -> str:
+    client = get_client()
+    history_text = "\n".join(
+        f"{m['role'].upper()}: {m['content']}" for m in chat_history[-8:]
+    )
+    prompt = f"""
+You are a Socratic AI tutor teaching strictly from the uploaded document below.
+Rules:
+1. Only use facts from the document. If something is not covered, say: "That isn't covered in your uploaded document."
+2. Always cite page numbers like [Page 3] when explaining a concept.
+3. Teach one clear idea at a time (keep responses concise, 3-5 sentences) and end with ONE short check-in question to make sure the student understands before moving on.
+
+Document:
+{formatted_text}
+
+Recent Conversation:
+{history_text}
+
+STUDENT: {user_message}
+TUTOR:
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+    )
+    return response.text
+
+
+def grade_feynman_explanation(
+    formatted_text: str, topic: str, user_explanation: str
+) -> FeynmanGrade:
+    client = get_client()
+    prompt = f"""
+You are evaluating a student's Feynman-style explanation of a topic from the document below.
+Topic: {topic}
+Student's explanation: {user_explanation}
+
+Compare the student's explanation strictly against the document.
+- Give an honest score from 1 to 10.
+- List what they got right.
+- List any missing nuances or inaccuracies.
+- Include the exact integer source_pages from [Page X] markers.
+- End with one helpful follow_up_question.
+
+Document:
+{formatted_text}
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=FeynmanGrade,
+        ),
+    )
+    return FeynmanGrade.model_validate_json(response.text)

@@ -35,3 +35,12 @@ class ConceptEdge(BaseModel):
 class ConceptMap(BaseModel):
     nodes: list[ConceptNode]
     edges: list[ConceptEdge]
+
+class FeynmanGrade(BaseModel):
+    score: int = Field(description="Accuracy and completeness score from 1 to 10")
+    what_you_got_right: list[str]
+    missing_or_inaccurate: list[str]
+    source_pages: list[int]
+    follow_up_question: str = Field(
+        description="One targeted question to help the student fill the gap"
+    )

@@ -1,0 +1,8 @@
+streamlit
+google-genai
+pymupdf
+python-docx
+pydantic
+numpy
+python-dotenv
+streamlit-agraph

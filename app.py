@@ -45,14 +45,14 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# --- Blended CSS: Image 3 Minimal AI + SkyLearn Glow & Bento KPIs ---
+# --- Image 3 Minimal AI Chat-First CSS ---
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 2rem; padding-bottom: 3rem; max-width: 960px; }
+    .block-container { padding-top: 1.5rem; padding-bottom: 3rem; max-width: 880px; }
     section[data-testid="stSidebar"] {
-        background-color: #0F121C;
-        border-right: 1px solid #1E2235;
+        background-color: #0D101A;
+        border-right: 1px solid #1C2033;
     }
     .brand-header {
         display: flex;
@@ -61,40 +61,68 @@ st.markdown(
         font-size: 1.15rem;
         font-weight: 700;
         color: #FFFFFF;
-        margin-bottom: 1.2rem;
+        margin-bottom: 1rem;
+    }
+    .top-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 1.5rem;
+    }
+    .model-pill {
+        background: #171B2B;
+        border: 1px solid #272D45;
+        color: #E5E7EB;
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 5px 12px;
+        border-radius: 999px;
     }
     .center-hero {
         text-align: center;
-        padding: 2.2rem 1.5rem 1.4rem 1.5rem;
-        border-radius: 18px;
-        background: radial-gradient(ellipse at top, rgba(59, 91, 255, 0.22) 0%, rgba(15, 18, 28, 0.4) 70%);
-        border: 1px solid #1F2640;
-        margin-bottom: 1.2rem;
+        margin-top: 2.5rem;
+        margin-bottom: 1.5rem;
     }
     .center-hero h1 {
-        font-size: 2.2rem;
+        font-size: 2.35rem;
         font-weight: 700;
         color: #FFFFFF;
-        letter-spacing: -0.02em;
-        margin: 0 0 0.4rem 0;
+        letter-spacing: -0.025em;
+        margin: 0 0 0.45rem 0;
     }
     .center-hero p {
         color: #9CA3AF;
-        font-size: 0.96rem;
+        font-size: 0.95rem;
         margin: 0;
+    }
+    /* Prompt Box Styling */
+    div[data-testid="stForm"] {
+        background-color: #1A1D2B;
+        border: 1px solid #2B3147;
+        border-radius: 16px;
+        padding: 0.9rem 1rem 0.65rem 1rem;
+        margin-bottom: 1.1rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    div[data-testid="stForm"] textarea,
+    div[data-testid="stForm"] input {
+        background-color: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #F9FAFB !important;
+        font-size: 0.98rem !important;
     }
     .kpi-card {
         background: #131622;
         border: 1px solid #22273B;
         border-radius: 14px;
-        padding: 0.95rem 1.1rem;
-        margin-top: 0.6rem;
+        padding: 0.9rem 1.05rem;
+        margin-top: 0.9rem;
     }
-    .kpi-label { font-size: 0.78rem; color: #9CA3AF; margin-bottom: 4px; }
-    .kpi-value { font-size: 1.4rem; font-weight: 700; color: #F8FAFC; }
+    .kpi-label { font-size: 0.76rem; color: #9CA3AF; margin-bottom: 3px; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; color: #F8FAFC; }
     .kpi-pill {
         display: inline-block;
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         font-weight: 600;
         padding: 2px 7px;
         border-radius: 999px;
@@ -121,18 +149,36 @@ st.markdown(
     }
     .stButton > button {
         border-radius: 10px;
-        border: 1px solid #272C3F;
-        background-color: #161926;
-        color: #E5E7EB;
+        border: 1px solid #262B3E;
+        background-color: #151825;
+        color: #D1D5DB;
+        font-size: 0.86rem;
         font-weight: 500;
         transition: all 0.15s ease;
     }
     .stButton > button:hover {
         border-color: #3B5BFF;
+        background-color: #1B2033;
         color: #FFFFFF;
     }
     .stButton > button[kind="primary"] {
         background-color: #3B5BFF;
+        border-color: #3B5BFF;
+        color: #FFFFFF;
+    }
+    /* Sidebar clean nav buttons */
+    section[data-testid="stSidebar"] .stButton > button {
+        justify-content: flex-start;
+        background-color: transparent;
+        border: 1px solid transparent;
+        padding: 0.45rem 0.75rem;
+    }
+    section[data-testid="stSidebar"] .stButton > button:hover {
+        background-color: #171B2B;
+        border-color: #252B42;
+    }
+    section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background-color: #1D2440;
         border-color: #3B5BFF;
         color: #FFFFFF;
     }
@@ -168,7 +214,15 @@ def reset_doc_state():
         st.session_state.pop(key, None)
 
 
-# --- Left Sidebar Navigation ---
+def load_sample_notes():
+    st.session_state["file_id"] = "sample_ml_notes"
+    st.session_state["file_name"] = "Sample_ML_Notes.txt"
+    st.session_state["pages"] = SAMPLE_PAGES
+    st.session_state["formatted_text"] = format_pages_for_llm(SAMPLE_PAGES)
+    reset_doc_state()
+
+
+# --- Left Sidebar Navigation (Clean buttons, no radio circles) ---
 with st.sidebar:
     st.markdown('<div class="brand-header">🎓 StudyForge AI</div>', unsafe_allow_html=True)
 
@@ -180,13 +234,11 @@ with st.sidebar:
         "🔍 Notes vs. Textbook",
         "🧠 Quiz & Flashcards",
     ]
-    selected_nav = st.radio(
-        "Menu",
-        nav_options,
-        index=nav_options.index(st.session_state["active_view"]),
-        label_visibility="collapsed",
-    )
-    st.session_state["active_view"] = selected_nav
+    for item in nav_options:
+        btn_type = "primary" if st.session_state["active_view"] == item else "secondary"
+        if st.button(item, key=f"nav_{item}", type=btn_type, use_container_width=True):
+            st.session_state["active_view"] = item
+            st.rerun()
 
     st.divider()
     st.caption("STUDY MATERIAL")
@@ -197,11 +249,7 @@ with st.sidebar:
     )
 
     if st.button("⚡ Load Sample ML Notes", use_container_width=True):
-        st.session_state["file_id"] = "sample_ml_notes"
-        st.session_state["file_name"] = "Sample_ML_Notes.txt"
-        st.session_state["pages"] = SAMPLE_PAGES
-        st.session_state["formatted_text"] = format_pages_for_llm(SAMPLE_PAGES)
-        reset_doc_state()
+        load_sample_notes()
         st.rerun()
 
     if uploaded_file is not None:
@@ -225,15 +273,20 @@ with st.sidebar:
             st.warning(f"Review: {', '.join(st.session_state['weak_topics'])}")
 
 
-# --- Main Canvas ---
+# --- Top-right Model Pill (Image 3) ---
+st.markdown(
+    '<div class="top-bar"><span class="model-pill">✦ Gemini 3.5 Flash</span></div>',
+    unsafe_allow_html=True,
+)
+
 view = st.session_state["active_view"]
 
 if view == "🏠 Home":
     doc_name = st.session_state.get("file_name")
     sub = (
-        f"Active document: <b>{doc_name}</b> — ask anything below or pick a study tool."
+        f"Active document: <b>{doc_name}</b>"
         if doc_name
-        else "Upload a PDF, DOCX, or TXT in the sidebar (or load Sample ML Notes) to start."
+        else "Upload a document in the sidebar or start with Sample ML Notes"
     )
     st.markdown(
         f"""
@@ -245,60 +298,64 @@ if view == "🏠 Home":
         unsafe_allow_html=True,
     )
 
-    if "pages" in st.session_state and st.session_state["pages"]:
+    # Always-visible Centered Prompt Box (Image 3)
+    with st.form("quick_ask_form", clear_on_submit=True):
+        quick_q = st.text_area(
+            "Ask",
+            height=68,
+            placeholder="Message StudyForge AI... (e.g., Explain the core concepts on page 1, or quiz me)",
+            label_visibility="collapsed",
+        )
+        col_sp, col_btn = st.columns([6, 1.1])
+        with col_btn:
+            submitted = st.form_submit_button("Ask ➤", type="primary", use_container_width=True)
+
+    if submitted and quick_q.strip():
+        if "pages" not in st.session_state or not st.session_state["pages"]:
+            load_sample_notes()
         formatted_text = st.session_state["formatted_text"]
+        if "chat_history" not in st.session_state:
+            st.session_state["chat_history"] = []
+        st.session_state["chat_history"].append({"role": "user", "content": quick_q})
+        with st.spinner("Thinking..."):
+            reply = teach_back_chat(
+                formatted_text, st.session_state["chat_history"][:-1], quick_q
+            )
+        st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+        st.session_state["active_view"] = "🎓 Teach-Back Tutor"
+        st.rerun()
 
-        with st.form("quick_ask_form", clear_on_submit=True):
-            col_in, col_btn = st.columns([6, 1])
-            with col_in:
-                quick_q = st.text_input(
-                    "Ask",
-                    placeholder="Ask anything about your document, or ask the tutor to quiz you...",
-                    label_visibility="collapsed",
-                )
-            with col_btn:
-                submitted = st.form_submit_button("Ask", type="primary", use_container_width=True)
-
-        if submitted and quick_q.strip():
-            if "chat_history" not in st.session_state:
-                st.session_state["chat_history"] = []
-            st.session_state["chat_history"].append({"role": "user", "content": quick_q})
-            with st.spinner("Thinking..."):
-                reply = teach_back_chat(
-                    formatted_text, st.session_state["chat_history"][:-1], quick_q
-                )
-            st.session_state["chat_history"].append({"role": "assistant", "content": reply})
+    # Always-visible Two-Row Quick-Action Pill Grid (Image 3)
+    r1c1, r1c2, r1c3 = st.columns(3)
+    with r1c1:
+        if st.button("📝 Summarize & Audio", use_container_width=True):
+            st.session_state["active_view"] = "📝 Summary & Citations"
+            st.rerun()
+    with r1c2:
+        if st.button("🕸️ Concept Mind Map", use_container_width=True):
+            st.session_state["active_view"] = "🕸️ Concept Mind Map"
+            st.rerun()
+    with r1c3:
+        if st.button("💬 Socratic Tutor", use_container_width=True):
             st.session_state["active_view"] = "🎓 Teach-Back Tutor"
             st.rerun()
 
-        r1c1, r1c2, r1c3 = st.columns(3)
-        with r1c1:
-            if st.button("📝 Summarize & Audio", use_container_width=True):
-                st.session_state["active_view"] = "📝 Summary & Citations"
-                st.rerun()
-        with r1c2:
-            if st.button("🕸️ Concept Mind Map", use_container_width=True):
-                st.session_state["active_view"] = "🕸️ Concept Mind Map"
-                st.rerun()
-        with r1c3:
-            if st.button("💬 Socratic Tutor", use_container_width=True):
-                st.session_state["active_view"] = "🎓 Teach-Back Tutor"
-                st.rerun()
+    r2c1, r2c2, r2c3 = st.columns(3)
+    with r2c1:
+        if st.button("🔍 Notes vs. Textbook", use_container_width=True):
+            st.session_state["active_view"] = "🔍 Notes vs. Textbook"
+            st.rerun()
+    with r2c2:
+        if st.button("🎯 Adaptive Quiz", use_container_width=True):
+            st.session_state["active_view"] = "🧠 Quiz & Flashcards"
+            st.rerun()
+    with r2c3:
+        if st.button("🗂️ Anki Flashcards", use_container_width=True):
+            st.session_state["active_view"] = "🧠 Quiz & Flashcards"
+            st.rerun()
 
-        r2c1, r2c2, r2c3 = st.columns(3)
-        with r2c1:
-            if st.button("🔍 Notes vs. Textbook", use_container_width=True):
-                st.session_state["active_view"] = "🔍 Notes vs. Textbook"
-                st.rerun()
-        with r2c2:
-            if st.button("🎯 Adaptive Quiz", use_container_width=True):
-                st.session_state["active_view"] = "🧠 Quiz & Flashcards"
-                st.rerun()
-        with r2c3:
-            if st.button("🗂️ Anki Flashcards", use_container_width=True):
-                st.session_state["active_view"] = "🧠 Quiz & Flashcards"
-                st.rerun()
-
+    # Bento KPI Strip when document is active
+    if "pages" in st.session_state and st.session_state["pages"]:
         word_count = sum(len(p["text"].split()) for p in st.session_state["pages"])
         feynman_val = f"{st.session_state['feynman_grade'].score}/10" if "feynman_grade" in st.session_state else "—"
         quiz_val = st.session_state.get("last_quiz_score", "—")

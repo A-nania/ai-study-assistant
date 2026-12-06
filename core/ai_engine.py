@@ -1,13 +1,16 @@
+import io
 import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from gtts import gTTS
 from core.schemas import (
     DocumentSummary,
     ConceptMap,
     FeynmanGrade,
     QuizSet,
     FlashcardSet,
+    NotesDiffReport,
 )
 
 load_dotenv()
@@ -183,3 +186,54 @@ Document:
         ),
     )
     return FlashcardSet.model_validate_json(response.text)
+
+
+def compare_notes_to_textbook(
+    textbook_text: str, student_notes: str
+) -> NotesDiffReport:
+    client = get_client()
+    prompt = f"""
+Compare the student's personal notes against the official textbook/lecture material below.
+Rules:
+- Estimate coverage_percent (0-100) honestly.
+- List concepts that are well_covered in the student's notes.
+- List important missing_concepts from the textbook that the student skipped, citing exact source_page.
+- List any factual misconceptions or inaccuracies in the student's notes, with the textbook correction and exact source_page.
+
+Official Material:
+{textbook_text}
+
+Student's Personal Notes:
+{student_notes}
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=NotesDiffReport,
+        ),
+    )
+    return NotesDiffReport.model_validate_json(response.text)
+
+
+def generate_audio_recap(formatted_text: str) -> tuple[str, bytes]:
+    client = get_client()
+    prompt = f"""
+Write a natural, engaging 60-second spoken audio recap (about 140 words) of this study material.
+Rules:
+- Write plain spoken sentences only (no markdown, no bullet points, no asterisks, no [Page X] brackets).
+- Start with a friendly hook and summarize the core ideas clearly for someone listening on headphones.
+
+Document:
+{formatted_text}
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+    )
+    script = response.text.strip()
+    tts = gTTS(text=script, lang="en", slow=False)
+    buf = io.BytesIO()
+    tts.write_to_fp(buf)
+    return script, buf.getvalue()

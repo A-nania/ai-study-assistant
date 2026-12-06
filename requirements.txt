@@ -6,3 +6,4 @@ pydantic
 numpy
 python-dotenv
 streamlit-agraph
+gTTS

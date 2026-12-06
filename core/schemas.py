@@ -68,3 +68,17 @@ class Flashcard(BaseModel):
 
 class FlashcardSet(BaseModel):
     cards: list[Flashcard]
+
+
+class NoteGap(BaseModel):
+    concept: str
+    issue: str = Field(description="What is missing or inaccurate in the student's notes")
+    correction: str = Field(description="Accurate explanation grounded in the textbook")
+    source_page: int
+
+
+class NotesDiffReport(BaseModel):
+    coverage_percent: int = Field(description="Estimated percentage (0-100) of key textbook concepts covered")
+    well_covered: list[str]
+    missing_concepts: list[NoteGap]
+    misconceptions: list[NoteGap]

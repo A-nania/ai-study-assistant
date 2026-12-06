@@ -36,6 +36,7 @@ class ConceptMap(BaseModel):
     nodes: list[ConceptNode]
     edges: list[ConceptEdge]
 
+
 class FeynmanGrade(BaseModel):
     score: int = Field(description="Accuracy and completeness score from 1 to 10")
     what_you_got_right: list[str]
@@ -44,3 +45,26 @@ class FeynmanGrade(BaseModel):
     follow_up_question: str = Field(
         description="One targeted question to help the student fill the gap"
     )
+
+
+class QuizQuestion(BaseModel):
+    question: str
+    options: list[str] = Field(description="Exactly 4 answer choices")
+    correct_index: int = Field(description="0-based index (0, 1, 2, or 3) of the correct option")
+    explanation: str = Field(description="Short explanation citing why the answer is right")
+    topic: str = Field(description="Short 2-4 word subtopic name")
+    source_page: int
+
+
+class QuizSet(BaseModel):
+    questions: list[QuizQuestion]
+
+
+class Flashcard(BaseModel):
+    front: str = Field(description="Question or concept prompt")
+    back: str = Field(description="Clear, concise answer")
+    source_page: int
+
+
+class FlashcardSet(BaseModel):
+    cards: list[Flashcard]

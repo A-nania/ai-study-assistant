@@ -1,9 +1,14 @@
 import os
-from core.schemas import DocumentSummary, ConceptMap, FeynmanGrade
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from core.schemas import DocumentSummary, ConceptMap
+from core.schemas import (
+    DocumentSummary,
+    ConceptMap,
+    FeynmanGrade,
+    QuizSet,
+    FlashcardSet,
+)
 
 load_dotenv()
 
@@ -58,6 +63,7 @@ Document:
         ),
     )
     return ConceptMap.model_validate_json(response.text)
+
 
 def teach_back_chat(
     formatted_text: str, chat_history: list[dict], user_message: str
@@ -117,3 +123,63 @@ Document:
         ),
     )
     return FeynmanGrade.model_validate_json(response.text)
+
+
+def generate_quiz(
+    formatted_text: str,
+    num_questions: int = 5,
+    difficulty: str = "Medium",
+    focus_topics: list[str] | None = None,
+) -> QuizSet:
+    client = get_client()
+    focus_note = (
+        f"Prioritize questions on these weak topics: {', '.join(focus_topics)}."
+        if focus_topics
+        else "Cover the most important concepts across the document."
+    )
+    prompt = f"""
+Create a {difficulty}-difficulty multiple-choice quiz with exactly {num_questions} questions from the document below.
+Rules:
+- {focus_note}
+- Every question must have exactly 4 options and a valid correct_index (0 to 3).
+- Ground every question and explanation strictly in the document and include the exact integer source_page.
+
+Document:
+{formatted_text}
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=QuizSet,
+        ),
+    )
+    return QuizSet.model_validate_json(response.text)
+
+
+def generate_flashcards(formatted_text: str, weak_topics: list[str]) -> FlashcardSet:
+    client = get_client()
+    topic_note = (
+        f"Focus especially on these weak topics: {', '.join(weak_topics)}."
+        if weak_topics
+        else "Cover the core concepts and definitions in the document."
+    )
+    prompt = f"""
+Create 6 high-yield study flashcards from the document below.
+Rules:
+- {topic_note}
+- Keep each front and back concise and include the exact integer source_page.
+
+Document:
+{formatted_text}
+"""
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=FlashcardSet,
+        ),
+    )
+    return FlashcardSet.model_validate_json(response.text)

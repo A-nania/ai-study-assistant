@@ -145,19 +145,6 @@ def render(doc_hash: str, formatted_text: str):
             physics=True,
             hierarchical=False,
             nodeHighlightBehavior=True,
-            node={"borderWidth": 0, "borderWidthSelected": 2},
-            edges={"smooth": {"type": "dynamic", "roundness": 0.35}},
-            interaction={"hover": True, "navigationButtons": True, "keyboard": True},
-            physics_options={
-                "barnesHut": {
-                    "gravitationalConstant": -4200,
-                    "centralGravity": 0.12,
-                    "springLength": 220,
-                    "springConstant": 0.035,
-                    "avoidOverlap": 0.8,
-                },
-                "stabilization": {"iterations": 250, "fit": True},
-            },
             timestep=0.5 + reset_nudge,
         ),
     )

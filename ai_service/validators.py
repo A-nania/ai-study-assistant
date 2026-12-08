@@ -78,8 +78,8 @@ def validate_quiz(quiz: QuizSet, pages=None, expected_count: int | None = None) 
 
 
 def validate_flashcards(cards: FlashcardSet, pages=None) -> FlashcardSet:
-    if not cards.cards:
-        raise AIValidationError("Gemini returned no flashcards.")
+    if len(cards.cards) != 6:
+        raise AIValidationError(f"Expected 6 flashcards, but received {len(cards.cards)}.")
     _check_pages([card.source_page for card in cards.cards], _valid_page_set(pages), "Flashcards")
     return cards
 

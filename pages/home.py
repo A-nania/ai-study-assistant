@@ -137,7 +137,7 @@ def _render_active_spotlight() -> None:
         with prompt_col:
             prompt = st.text_input(
                 "Ask your document",
-                placeholder="Ask anything about this document...",
+                placeholder="Ask anything or upload study material...",
                 label_visibility="collapsed",
                 key="home_document_prompt",
             )
@@ -163,7 +163,7 @@ def _render_active_spotlight() -> None:
                 st.rerun()
         with switch_col:
             if st.button(
-                "Switch Document",
+                "＋ Switch",
                 icon=":material/swap_horiz:",
                 key="home_switch_document",
                 use_container_width=True,

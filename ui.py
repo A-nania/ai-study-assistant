@@ -7,6 +7,7 @@ and shared empty-state components for StudyForge AI.
 
 import html
 import streamlit as st
+from core.exceptions import DocumentProcessingError
 from core.state import (
     clear_document as _clear_document,
     hash_bytes,
@@ -403,7 +404,7 @@ def handle_upload(uploaded_file):
             store_loaded_document(file_id, uploaded_file.name, pages, source_hash)
             status.update(label="Document ready", state="complete")
         st.rerun()
-    except (ValueError, UnicodeError) as err:
+    except (ValueError, UnicodeError, DocumentProcessingError) as err:
         st.error(str(err))
     except Exception as err:
         st.error(f"Could not read file: {err}")

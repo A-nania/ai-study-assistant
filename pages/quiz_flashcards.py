@@ -7,6 +7,8 @@ import io
 
 import streamlit as st
 
+from core.errors import safe_user_message
+
 from ai import generate_flashcards, generate_quiz
 from ui import render_page_header
 
@@ -38,7 +40,7 @@ def _generate_quiz_safely(formatted_text: str, request: dict) -> None:
 
     except Exception as err:
         st.session_state["quiz_generation_error"] = str(err)
-        st.error(f"Quiz generation failed: {err}")
+        st.error(f"Quiz generation failed: {safe_user_message(err)}")
         st.info("Your previous quiz and its answers have been preserved.")
 
 
@@ -65,7 +67,7 @@ def _generate_flashcards_safely(
 
     except Exception as err:
         st.session_state["flashcard_generation_error"] = str(err)
-        st.error(f"Flashcard generation failed: {err}")
+        st.error(f"Flashcard generation failed: {safe_user_message(err)}")
         st.info("Your previously generated flashcards have been preserved.")
 
 

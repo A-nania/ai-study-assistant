@@ -7,41 +7,41 @@ import html
 
 import streamlit as st
 
-from ui import ALL_TOOLS, handle_upload, load_sample_notes
+from ui import handle_upload, load_sample_notes
 
 
-TOOL_PRESENTATION = {
-    "Summary & Audio": {
+STUDY_TOOL_PILLS = (
+    {
+        "name": "Summary & Audio",
+        "label": "Summary",
         "icon": ":material/description:",
-        "badge": "✦",
-        "color": "#34D399",
-        "description": "Page-cited study guide and 60-second audio recap.",
+        "key": "study_tool_summary",
     },
-    "Concept Mind Map": {
+    {
+        "name": "Concept Mind Map",
+        "label": "Mind Map",
         "icon": ":material/hub:",
-        "badge": "✦",
-        "color": "#34D399",
-        "description": "Interactive knowledge graph of key ideas.",
+        "key": "study_tool_mind_map",
     },
-    "Teach-Back Tutor": {
+    {
+        "name": "Teach-Back Tutor",
+        "label": "Teach-Back",
         "icon": ":material/school:",
-        "badge": "✦",
-        "color": "#34D399",
-        "description": "Socratic chat and Feynman explanation grader.",
+        "key": "study_tool_teach_back",
     },
-    "Notes vs. Textbook": {
+    {
+        "name": "Notes vs. Textbook",
+        "label": "Notes Diff",
         "icon": ":material/menu_book:",
-        "badge": "✦",
-        "color": "#34D399",
-        "description": "Audit your notes for gaps and errors.",
+        "key": "study_tool_notes_diff",
     },
-    "Quiz & Flashcards": {
+    {
+        "name": "Quiz & Flashcards",
+        "label": "Quiz",
         "icon": ":material/psychology:",
-        "badge": "✦",
-        "color": "#34D399",
-        "description": "Adaptive MCQs and Anki CSV flashcards.",
+        "key": "study_tool_quiz",
     },
-}
+)
 
 
 def _status_strip(doc_loaded: bool) -> None:
@@ -66,7 +66,10 @@ def _status_strip(doc_loaded: bool) -> None:
                     score_value = float(score)
                     if 0 <= score_value <= 1:
                         score_value *= 100
-                pills += f'<span class="sf-status-pill">Last Quiz: {score_value:.0f}%</span>'
+                pills += (
+                    f'<span class="sf-status-pill">'
+                    f'Last Quiz: {score_value:.0f}%</span>'
+                )
             except (TypeError, ValueError, ZeroDivisionError):
                 pass
     else:
@@ -163,12 +166,13 @@ def _render_active_spotlight() -> None:
                 st.rerun()
         with switch_col:
             if st.button(
-                "＋ Switch",
+                "Switch",
                 icon=":material/swap_horiz:",
                 key="home_switch_document",
                 use_container_width=True,
             ):
                 from ui import clear_document
+
                 clear_document()
                 st.session_state["upload_widget_version"] = (
                     int(st.session_state.get("upload_widget_version", 0)) + 1
@@ -198,28 +202,24 @@ def _render_active_spotlight() -> None:
                 st.rerun()
 
 
-def _render_tool_cards(doc_loaded: bool) -> None:
-    st.markdown('<div class="sf-tool-heading">STUDY TOOLS</div>', unsafe_allow_html=True)
-    tool_rows = [ALL_TOOLS[:3], ALL_TOOLS[3:]]
-    for row_tools in tool_rows:
-        columns = st.columns(3, gap="medium")
-        for col, tool in zip(columns, row_tools):
-            presentation = TOOL_PRESENTATION[tool["name"]]
-            with col:
-                label = (
-                    f"{presentation['badge']}  **{tool['name']}**\n\n"
-                    f"{presentation['description']}"
-                )
-                if st.button(
-                    label,
-                    key=f"tool_card_{tool['name']}",
-                    type="secondary",
-                    disabled=not doc_loaded,
-                    help="Upload a document first" if not doc_loaded else f"Open {tool['name']}",
-                    use_container_width=True,
-                ):
-                    st.session_state["active_view"] = tool["name"]
-                    st.rerun()
+def _render_study_tool_pills(doc_loaded: bool) -> None:
+    """Render the five study tools as one ordered row of compact icon pills."""
+    st.markdown('<div class="sf-tool-pill-row">', unsafe_allow_html=True)
+    columns = st.columns(5, gap="small")
+    for column, tool in zip(columns, STUDY_TOOL_PILLS):
+        with column:
+            if st.button(
+                tool["label"],
+                icon=tool["icon"],
+                key=tool["key"],
+                type="secondary",
+                disabled=not doc_loaded,
+                help=tool["name"] if doc_loaded else "Upload a document first",
+                use_container_width=True,
+            ):
+                st.session_state["active_view"] = tool["name"]
+                st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
 def render(doc_loaded: bool) -> None:
@@ -230,4 +230,4 @@ def render(doc_loaded: bool) -> None:
         _render_active_spotlight()
     else:
         _render_upload_spotlight()
-    _render_tool_cards(doc_loaded)
+    _render_study_tool_pills(doc_loaded)

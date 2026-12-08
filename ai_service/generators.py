@@ -45,10 +45,15 @@ SOURCE NOTES:
 {context}"""
     result = validate_summary(_generate_structured(prompt, DocumentSummary, "study summary"), source_pages)
     if source_pages:
-        unverified = [item.term for item in result.key_terms
-                      if not verify_quote_in_page(item.quote, item.source_page, source_pages)]
-        if unverified:
-            raise AIValidationError("Some summary quotations could not be verified against their cited pages. Regenerate the summary.")
+        unverified_terms = [item.term for item in result.key_terms
+                            if not verify_quote_in_page(item.quote, item.source_page, source_pages)]
+        unverified_sections = [item.section_title for item in result.sections
+                               if not verify_quote_in_page(item.quote, item.source_page, source_pages)]
+        if unverified_terms or unverified_sections:
+            raise AIValidationError(
+                "Some summary quotations could not be verified against their cited pages. "
+                "Regenerate the summary to avoid unsupported quotations."
+            )
     return result
 
 

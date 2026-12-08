@@ -1,5 +1,5 @@
 
-"""Main entry point for StudyForge AI."""
+"""Main entry point for StudyLab."""
 
 import streamlit as st
 
@@ -17,7 +17,7 @@ from ui import inject_css, render_empty_state, render_sidebar
 
 
 st.set_page_config(
-    page_title="StudyForge AI",
+    page_title="StudyLab",
     page_icon=":material/school:",
     layout="wide",
     initial_sidebar_state="expanded",

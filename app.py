@@ -7,6 +7,7 @@ design system, renders the grouped sidebar, and routes to pages/.
 
 import streamlit as st
 from pages import home, mind_map, notes_diff, quiz_flashcards, summary_audio, teach_back
+from core.state import initialize_session_state
 from ui import inject_css, render_empty_state, render_sidebar
 
 st.set_page_config(
@@ -18,8 +19,7 @@ st.set_page_config(
 
 inject_css()
 
-if "active_view" not in st.session_state:
-    st.session_state["active_view"] = "Home"
+initialize_session_state()
 
 doc_loaded = bool(st.session_state.get("pages"))
 render_sidebar(doc_loaded)

@@ -300,14 +300,14 @@ def test_safe_user_message_keeps_expected_application_guidance():
 
 
 def test_parse_json_with_intro_and_trailing_text():
-    response = 'Here is the result:\\n{"title": "Networks", "sections": []}\\nHope this helps.'
+    response = 'Here is the result:\n{"title": "Networks", "sections": []}\nHope this helps.'
     result = _parse_json_response(response)
 
     assert result["title"] == "Networks"
 
 
 def test_parse_json_with_fence_and_surrounding_text():
-    response = 'Result:\\n```json\\n{"title": "Databases", "sections": []}\\n```'
+    response = 'Result:\n```json\n{"title": "Databases", "sections": []}\n```'
     result = _parse_json_response(response)
 
     assert result["title"] == "Databases"

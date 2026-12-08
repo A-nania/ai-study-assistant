@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import streamlit as st
+
 from ai_service.client import get_client
 from core.config import GEMINI_MODEL_ID
 from core.exceptions import AIServiceError
@@ -19,6 +21,7 @@ def _response_text(response: Any) -> str:
     return str(text).strip()
 
 
+@st.cache_data(ttl=3600, max_entries=32, show_spinner=False)
 def prepare_document_context(
     formatted_text: str,
     pages: list[dict[str, Any]] | None = None,
@@ -50,9 +53,10 @@ def prepare_document_context(
 Purpose: {purpose}
 This is source chunk {index} of {len(chunks)}.
 Extract important definitions, facts, steps, formulas, examples, distinctions,
-and relationships. Preserve exact [Page N] markers for every claim. Do not add
-outside knowledge, infer missing facts, or invent page numbers. Be concise but
-retain enough detail to answer a student accurately.
+and relationships. Preserve exact [Page N] markers for every claim and retain
+short verbatim excerpts from the original text when useful. Do not add outside
+knowledge, infer missing facts, or invent page numbers. Be concise but retain
+enough detail to answer a student accurately.
 
 SOURCE CHUNK:
 {chunk}
@@ -101,8 +105,9 @@ def _condense_batch(client, notes: list[str], purpose: str, pass_number: int) ->
     prompt = f"""Condense these source-grounded study notes for the purpose: {purpose}.
 Condensation pass: {pass_number}.
 Keep important facts, definitions, formulas, examples, and distinctions. Preserve
-all original [Page N] references next to claims they support. Do not invent facts
-or page numbers. Remove repetition only; do not discard unique concepts.
+all original [Page N] references next to claims they support, along with short
+verbatim quotations. Do not invent facts or page numbers. Remove repetition only;
+do not discard unique concepts.
 
 NOTES:
 {combined}

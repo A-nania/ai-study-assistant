@@ -33,6 +33,7 @@ from gtts import gTTS
 from pydantic import BaseModel, ValidationError
 
 from config import get_api_key, settings
+from core.errors import AIServiceError
 from schemas import (
     DocumentSummary,
     ConceptMap,
@@ -55,8 +56,11 @@ T = TypeVar("T", bound=BaseModel)
 # ---------------------------------------------------------
 
 def get_client() -> genai.Client:
-    """Create an authenticated Gemini client."""
-    return genai.Client(api_key=get_api_key())
+    """Create an authenticated Gemini client with a bounded request timeout."""
+    return genai.Client(
+        api_key=get_api_key(),
+        http_options=types.HttpOptions(timeout=settings.request_timeout_ms),
+    )
 
 
 def _is_retryable_error(error: Exception) -> bool:
@@ -83,6 +87,61 @@ def _is_retryable_error(error: Exception) -> bool:
 
     return any(term in message for term in retryable_terms)
 
+
+
+def _friendly_ai_error(error: Exception) -> str:
+    """Convert provider exceptions into safe, actionable user messages."""
+
+    message = str(error).lower()
+    status_code = getattr(error, "status_code", None)
+
+    if status_code in (401, 403) or any(
+        term in message for term in ("api key", "unauthorized", "permission denied")
+    ):
+        return (
+            "Gemini authentication failed. Check that GEMINI_API_KEY is "
+            "configured correctly, then try again."
+        )
+
+    if status_code == 429 or any(
+        term in message for term in ("429", "resource exhausted", "rate limit", "quota")
+    ):
+        return (
+            "Gemini's usage limit has been reached. Wait a little while "
+            "before trying again."
+        )
+
+    if any(
+        term in message for term in ("timeout", "timed out", "deadline exceeded")
+    ):
+        return (
+            "The Gemini request timed out. Please try again. If the problem "
+            "continues, try a smaller document or a shorter request."
+        )
+
+    if any(
+        term in message for term in ("connection", "network", "dns", "socket")
+    ):
+        return (
+            "StudyLab couldn't connect to Gemini. Check your internet "
+            "connection and try again."
+        )
+
+    if status_code in (500, 502, 503, 504) or any(
+        code in message for code in ("500", "502", "503", "504", "unavailable")
+    ):
+        return "Gemini is temporarily unavailable. Please wait briefly and try again."
+
+    return "Gemini couldn't complete this request. Please try again."
+
+
+def _temporary_failure_message() -> str:
+    """Return a provider-independent message after retries are exhausted."""
+    return (
+        "Gemini is still unavailable after several attempts. "
+        "Your previous successful results have not been changed. "
+        "Please wait briefly and retry."
+    )
 
 def _retry_delay(attempt: int) -> float:
     """Exponential backoff with a small random delay."""
@@ -155,7 +214,7 @@ def _generate_text(
             last_error = error
 
             if not _is_retryable_error(error):
-                raise
+                raise AIServiceError(_friendly_ai_error(error)) from error
 
             if attempt == MAX_RETRIES - 1:
                 break
@@ -170,9 +229,7 @@ def _generate_text(
 
             time.sleep(delay)
 
-    raise RuntimeError(
-        f"Gemini request failed after {MAX_RETRIES} attempts: {last_error}"
-    ) from last_error
+    raise AIServiceError(_temporary_failure_message()) from last_error
 
 
 def _parse_json_response(raw_text: str) -> dict:
@@ -220,8 +277,8 @@ def _generate_structured(
     try:
         return schema.model_validate(data)
     except ValidationError as error:
-        raise ValueError(
-            f"Gemini returned data that failed validation: {error}"
+        raise AIServiceError(
+            "Gemini returned an unexpected response format. Please try generating again."
         ) from error
 
 
@@ -820,13 +877,17 @@ def teach_back_chat_stream(
         except Exception as error:
             # Never retry after displaying partial content.
             # Doing so could duplicate the tutor's answer.
-            if received_content or not _is_retryable_error(error):
-                raise
+            if received_content:
+                raise AIServiceError(
+                    "The tutor connection was interrupted after a partial response. "
+                    "Send your message again to continue."
+                ) from error
+
+            if not _is_retryable_error(error):
+                raise AIServiceError(_friendly_ai_error(error)) from error
 
             if attempt == MAX_RETRIES - 1:
-                raise RuntimeError(
-                    f"Tutor request failed after {MAX_RETRIES} attempts: {error}"
-                ) from error
+                raise AIServiceError(_temporary_failure_message()) from error
 
             delay = _retry_delay(attempt)
 
@@ -1123,11 +1184,9 @@ def generate_flashcards(
             return result
 
         except Exception as fallback_error:
-            raise RuntimeError(
-                "Flashcard generation failed. Gemini could not complete "
-                "the normal or reduced-size request. Please wait briefly "
-                "and try again. "
-                f"Details: {fallback_error}"
+            raise AIServiceError(
+                "Flashcard generation failed after two attempts. "
+                "Your previous flashcards are still available. Please try again shortly."
             ) from fallback_error
 
 

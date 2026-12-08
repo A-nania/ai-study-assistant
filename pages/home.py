@@ -48,8 +48,8 @@ def _status_strip(doc_loaded: bool) -> None:
     """Show real document/session status only."""
     today = date.today().strftime("%A, %B %d")
     if doc_loaded:
-        filename = html.escape(st.session_state.get("file_name", "Untitled material"))
-        status = f"Active: {filename}"
+        filename = st.session_state.get("file_name", "Untitled material")
+        status = f"Active: {html.escape(filename)}"
         pages = len(st.session_state.get("pages", []))
         words = int(st.session_state.get("word_count", 0) or 0)
         pills = (
@@ -103,7 +103,7 @@ def _render_upload_spotlight() -> None:
         uploaded = st.file_uploader(
             "Upload study material",
             type=["pdf", "docx", "txt"],
-            key="primary_uploader",
+            key=f"primary_uploader_{st.session_state.get('upload_widget_version', 0)}",
             label_visibility="collapsed",
         )
         handle_upload(uploaded)
@@ -168,10 +168,12 @@ def _render_active_spotlight() -> None:
                 key="home_switch_document",
                 use_container_width=True,
             ):
-                st.session_state["focus_home_uploader"] = True
-                st.session_state["active_view"] = "Home"
                 from ui import clear_document
                 clear_document()
+                st.session_state["upload_widget_version"] = (
+                    int(st.session_state.get("upload_widget_version", 0)) + 1
+                )
+                st.session_state["active_view"] = "Home"
                 st.rerun()
 
         if send:

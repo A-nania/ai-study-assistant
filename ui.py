@@ -5,6 +5,7 @@ import html
 
 import streamlit as st
 
+from config import settings
 from extract import extract_text_from_file
 from state import (
     clear_document_state,
@@ -658,6 +659,14 @@ def handle_upload(uploaded_file):
 
         if not file_bytes:
             st.error("The selected file is empty.")
+            return
+
+        max_bytes = settings.max_upload_size_mb * 1024 * 1024
+        if len(file_bytes) > max_bytes:
+            st.error(
+                f"This file is larger than the {settings.max_upload_size_mb} MB "
+                "upload limit. Choose a smaller document."
+            )
             return
 
         file_hash = compute_doc_hash(file_bytes)

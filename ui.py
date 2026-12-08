@@ -1,5 +1,5 @@
 
-"""StudyForge AI design system, navigation, and shared UI components."""
+"""StudyLab design system, navigation, and shared UI components."""
 
 import html
 
@@ -100,7 +100,7 @@ ALL_TOOLS = [
 # ---------------------------------------------------------
 
 def inject_css():
-    """Inject StudyForge's Apple-inspired glass visual system."""
+    """Inject StudyLab's Apple-inspired glass visual system."""
 
     st.markdown(
         """
@@ -486,7 +486,7 @@ def inject_css():
             .sf-summary-overview { padding: 1.1rem; }
         }
         
-        /* Exact StudyForge workspace palette and compact navigation */
+        /* Exact StudyLab workspace palette and compact navigation */
         :root {
             --sf-bg: #0B0F17;
             --sf-sidebar: #0E1420;
@@ -623,7 +623,7 @@ def inject_css():
 
         
         /* -----------------------------------------------------
-           StudyForge neutral charcoal + emerald design refresh
+           StudyLab neutral charcoal + emerald design refresh
            ----------------------------------------------------- */
         :root {
             color-scheme: dark;
@@ -1100,6 +1100,23 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
     }
 }
 
+
+/* Demo-critical contrast: all primary actions remain readable on gradients. */
+.stButton > button[kind="primary"],
+.stDownloadButton > button[kind="primary"] {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+.stButton > button[kind="primary"] *,
+.stDownloadButton > button[kind="primary"] *,
+.stButton > button[kind="primary"] svg,
+.stDownloadButton > button[kind="primary"] svg {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    fill: currentColor !important;
+    stroke: currentColor !important;
+}
+
 </style>
         """,
         unsafe_allow_html=True,
@@ -1191,7 +1208,7 @@ def render_sidebar(doc_loaded: bool):
     with st.sidebar:
         st.markdown(
             '<div class="sidebar-brand"><span class="sidebar-brand-icon">✦</span>'
-            '<span>StudyForge <span class="brand-ai">AI</span></span></div>',
+            '<span>StudyLab <span class="brand-ai">AI</span></span></div>',
             unsafe_allow_html=True,
         )
 
@@ -1213,18 +1230,17 @@ def render_sidebar(doc_loaded: bool):
                     st.rerun()
 
         st.markdown('<div class="sidebar-upload-wrap"></div>', unsafe_allow_html=True)
-        if st.button(
+        if doc_loaded and st.button(
             "Switch",
             icon=":material/add:",
             key="sidebar_upload_material",
             type="primary",
             use_container_width=True,
         ):
-            if doc_loaded:
-                clear_document()
-                st.session_state["upload_widget_version"] = (
-                    int(st.session_state.get("upload_widget_version", 0)) + 1
-                )
+            clear_document()
+            st.session_state["upload_widget_version"] = (
+                int(st.session_state.get("upload_widget_version", 0)) + 1
+            )
             st.session_state["active_view"] = "Home"
             st.rerun()
 

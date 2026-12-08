@@ -36,8 +36,7 @@ def verify_quote_in_page(
     if dehyphenated_quote in dehyphenated_page:
         return True
 
-    # Avoid treating tiny generic phrases as reliable evidence.
-    return len(normalized_quote.split()) >= min_words and False
+    return False
 
 
 def validate_source_pages(page_numbers: list[int], pages: list[dict[str, Any]]) -> list[int]:

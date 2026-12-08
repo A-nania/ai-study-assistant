@@ -503,7 +503,10 @@ def retrieve_relevant_pages(
             0, len(usable) - 1, num=sample_count, dtype=int
         ).tolist()
     else:
-        ranked_indices = np.argsort(-scores, kind="stable").tolist()
+        # Do not fill unused context with unrelated zero-score pages.
+        # A strong match near the end of a document should stay focused.
+        ranked_indices = np.flatnonzero(scores > 0).tolist()
+        ranked_indices.sort(key=lambda index: (-float(scores[index]), index))
 
     selected: list[tuple[int, str]] = []
     used_chars = 0

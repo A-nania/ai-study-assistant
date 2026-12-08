@@ -721,6 +721,37 @@ def inject_css():
             border-radius: var(--sf-radius-md);
         }
 
+        .sf-summary-overview {
+            padding: 1.45rem 1.55rem;
+            border-color: rgba(100, 143, 255, 0.24);
+            background:
+                linear-gradient(135deg, rgba(100, 143, 255, 0.075), transparent 68%),
+                var(--sf-surface);
+        }
+
+        .sf-summary-overview .sf-card-title {
+            font-size: 1.15rem;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.65rem;
+        }
+
+        .sf-quote {
+            overflow-wrap: anywhere;
+        }
+
+        [data-testid="stMetric"] label {
+            font-size: 0.76rem;
+        }
+
+        [data-testid="stMetricValue"] {
+            letter-spacing: -0.035em;
+        }
+
+        /* More breathing room between sections without adding visual noise. */
+        [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] {
+            min-width: 0;
+        }
+
         /* ---------------------------------------------
            RESPONSIVE LAYOUT
         --------------------------------------------- */
@@ -764,6 +795,10 @@ def inject_css():
 
             .sf-card {
                 padding: 1rem;
+            }
+
+            .sf-summary-overview {
+                padding: 1.1rem;
             }
         }
         </style>

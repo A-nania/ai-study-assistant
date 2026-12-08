@@ -243,30 +243,42 @@ def _generate_text(
 
 
 def _parse_json_response(raw_text: str) -> dict:
-    """Parse JSON while tolerating Markdown code fences."""
+    """Parse a JSON object, tolerating fences and harmless surrounding text."""
 
-    cleaned = raw_text.strip()
+    cleaned = (raw_text or "").strip().lstrip("\\ufeff")
+    decoder = json.JSONDecoder()
 
-    if cleaned.startswith("```"):
-        cleaned = re.sub(
-            r"^```(?:json)?\s*",
-            "",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        cleaned = re.sub(r"\s*```$", "", cleaned)
+    candidates = [cleaned]
+    fenced = re.search(
+        r"```(?:json)?\\s*(.*?)\\s*```",
+        cleaned,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if fenced:
+        candidates.insert(0, fenced.group(1).strip())
 
-    try:
-        result = json.loads(cleaned)
-    except json.JSONDecodeError as error:
-        raise ValueError(
-            "Gemini returned invalid JSON. Please try generating again."
-        ) from error
+    for candidate in candidates:
+        try:
+            result = json.loads(candidate)
+        except json.JSONDecodeError:
+            result = None
 
-    if not isinstance(result, dict):
-        raise ValueError("Gemini returned an unexpected JSON structure.")
+        if isinstance(result, dict):
+            return result
 
-    return result
+        for index, character in enumerate(candidate):
+            if character != "{":
+                continue
+            try:
+                result, _ = decoder.raw_decode(candidate[index:])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(result, dict):
+                return result
+
+    raise ValueError(
+        "Gemini returned invalid JSON. Please try generating again."
+    )
 
 
 def _generate_structured(
@@ -274,22 +286,36 @@ def _generate_structured(
     prompt: str,
     schema: type[T],
 ) -> T:
-    """Generate JSON and validate it against a Pydantic model."""
+    """Generate structured output, retrying once for malformed model output."""
 
-    raw_text = _generate_text(
-        client,
-        prompt,
-        json_mode=True,
-    )
+    last_error: Exception | None = None
 
-    data = _parse_json_response(raw_text)
+    for attempt in range(2):
+        retry_instruction = ""
+        if attempt:
+            detail = str(last_error or "The previous response was invalid.")[:1200]
+            retry_instruction = (
+                "\\n\\nYour previous response could not be parsed or validated. "
+                "Return one complete JSON object only. Do not use Markdown fences, "
+                "comments, or introductory text. Correct these validation issues: "
+                f"{detail}\\n"
+            )
 
-    try:
-        return schema.model_validate(data)
-    except ValidationError as error:
-        raise AIServiceError(
-            "Gemini returned an unexpected response format. Please try generating again."
-        ) from error
+        try:
+            raw_text = _generate_text(
+                client,
+                prompt + retry_instruction,
+                json_mode=True,
+            )
+            data = _parse_json_response(raw_text)
+            return schema.model_validate(data)
+        except (ValueError, ValidationError) as error:
+            last_error = error
+
+    raise AIServiceError(
+        "Gemini returned an invalid study-content format twice. "
+        "Your previous successful results have not been changed. Please retry."
+    ) from last_error
 
 
 # ---------------------------------------------------------
@@ -710,7 +736,9 @@ Requirements:
 - Extract important terms and definitions.
 - Include section titles and useful takeaways.
 - Attach the exact integer source_page for every key term and section.
-- Include short verbatim quotations copied from the cited page.
+- Include a short verbatim quotation only when you can copy it exactly from
+  the cited page. If an exact quotation is not available, return an empty
+  string for the quote field.
 - Never invent page numbers or quotations.
 
 Return JSON matching this structure:
@@ -741,7 +769,22 @@ SOURCE:
 """
 
     result = _generate_structured(client, prompt, DocumentSummary)
-    validate_source_references(result, pages or _resolve_document_pages())
+
+    # Quotes are supplementary evidence, not required summary content. Gemini
+    # can occasionally alter punctuation or OCR spacing while copying a quote.
+    # Never display an unverified quote: omit it and retain the validated page
+    # reference and source-grounded explanation instead of failing the summary.
+    document_pages = pages or _resolve_document_pages()
+    if document_pages:
+        for item in [*result.key_terms, *result.sections]:
+            if item.quote and not verify_quote_in_page(
+                item.quote,
+                item.source_page,
+                document_pages,
+            ):
+                item.quote = ""
+
+    validate_source_references(result, document_pages)
     return result
 
 

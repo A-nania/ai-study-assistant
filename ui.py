@@ -1006,6 +1006,100 @@ input,textarea{color:#F4F4F5!important}input::placeholder,textarea::placeholder{
 @media(max-width:640px){.block-container,[data-testid="stMainBlockContainer"]{padding:1.5rem 1rem 2.8rem!important}.sf-status-strip{flex-direction:column;align-items:flex-start;margin-bottom:1.4rem!important}div[class*="st-key-tool_card_"] .stButton>button{min-height:124px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}[data-testid="stAppViewContainer"]::before{animation:none!important}}
 
+
+/* Targeted polish: softer geometry, readable actions, compact tool rail */
+[data-testid="stAppViewContainer"] {
+    border-radius: 20px !important;
+    overflow: clip !important;
+}
+[data-testid="stMain"], main, .main {
+    border-radius: 20px !important;
+    background: rgba(20, 20, 28, .16) !important;
+}
+.st-key-home_spotlight,
+.sf-spotlight,
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stAlert"],
+[data-testid="stStatusWidget"],
+[data-testid="stStatus"] {
+    border-radius: 22px !important;
+}
+[data-testid="stFileUploader"] section {
+    border-radius: 18px !important;
+}
+.stButton > button,
+.stDownloadButton > button,
+section[data-testid="stSidebar"] .stButton > button {
+    border-radius: 999px !important;
+}
+section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+    border-radius: 999px !important;
+}
+.stButton > button[kind="primary"],
+.stDownloadButton > button[kind="primary"] {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .22) !important;
+}
+.stButton > button[kind="primary"] *,
+.stDownloadButton > button[kind="primary"] *,
+.stButton > button[kind="primary"] svg,
+.stDownloadButton > button[kind="primary"] svg {
+    color: #FFFFFF !important;
+    fill: currentColor !important;
+    stroke: currentColor !important;
+}
+.st-key-study_tool_summary .stButton > button,
+.st-key-study_tool_mind_map .stButton > button,
+.st-key-study_tool_teach_back .stButton > button,
+.st-key-study_tool_notes_diff .stButton > button,
+.st-key-study_tool_quiz .stButton > button {
+    min-height: 38px !important;
+    height: 38px !important;
+    width: 100% !important;
+    padding: .35rem .55rem !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    background: rgba(255,255,255,.065) !important;
+    color: #E4E4E7 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09) !important;
+    font-size: .72rem !important;
+    font-weight: 600 !important;
+}
+.st-key-study_tool_summary .stButton > button:hover,
+.st-key-study_tool_mind_map .stButton > button:hover,
+.st-key-study_tool_teach_back .stButton > button:hover,
+.st-key-study_tool_notes_diff .stButton > button:hover,
+.st-key-study_tool_quiz .stButton > button:hover {
+    transform: translateY(-2px) !important;
+    background: rgba(139,92,246,.17) !important;
+    color: #FFFFFF !important;
+}
+.st-key-study_tool_summary .stButton > button:disabled,
+.st-key-study_tool_mind_map .stButton > button:disabled,
+.st-key-study_tool_teach_back .stButton > button:disabled,
+.st-key-study_tool_notes_diff .stButton > button:disabled,
+.st-key-study_tool_quiz .stButton > button:disabled {
+    opacity: .48 !important;
+}
+.sf-tool-pill-row {
+    max-width: 740px;
+    margin: .2rem auto 0;
+}
+@media (max-width: 640px) {
+    .st-key-study_tool_summary .stButton > button,
+    .st-key-study_tool_mind_map .stButton > button,
+    .st-key-study_tool_teach_back .stButton > button,
+    .st-key-study_tool_notes_diff .stButton > button,
+    .st-key-study_tool_quiz .stButton > button {
+        padding-left: .2rem !important;
+        padding-right: .2rem !important;
+        font-size: .62rem !important;
+    }
+}
+
 </style>
         """,
         unsafe_allow_html=True,
@@ -1120,7 +1214,7 @@ def render_sidebar(doc_loaded: bool):
 
         st.markdown('<div class="sidebar-upload-wrap"></div>', unsafe_allow_html=True)
         if st.button(
-            "＋ Switch",
+            "Switch",
             icon=":material/add:",
             key="sidebar_upload_material",
             type="primary",

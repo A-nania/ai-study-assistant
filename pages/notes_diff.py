@@ -7,6 +7,7 @@ import html
 import streamlit as st
 
 from ai import compare_notes_to_textbook
+from core.errors import safe_user_message
 from extract import extract_text_from_file, format_pages_for_llm
 from ui import render_page_header
 
@@ -57,7 +58,7 @@ def _run_comparison(
             "Your previous successful report has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -188,7 +189,7 @@ def render(formatted_text: str, doc_hash: str):
             ).strip()
 
         except Exception as err:
-            st.error(f"Could not read your notes file: {err}")
+            st.error(f"Could not read your notes file: {safe_user_message(err)}")
             notes_text = ""
 
     current_signature = (

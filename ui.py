@@ -5,9 +5,16 @@ Design system, grouped sidebar navigation, document state helpers,
 and shared empty-state components for StudyForge AI.
 """
 
-import hashlib
+import html
 import streamlit as st
-from extract import extract_text_from_file, format_pages_for_llm
+from core.state import (
+    clear_document as _clear_document,
+    hash_bytes,
+    hash_text,
+    reset_ai_state,
+    store_loaded_document as _store_loaded_document,
+)
+from extract import extract_text_from_file
 
 SAMPLE_PAGES = [
     {
@@ -353,48 +360,25 @@ def inject_css():
 
 
 def compute_doc_hash(formatted_text: str) -> str:
-    """Returns a short SHA-256 hash of the document text for caching."""
-    return hashlib.sha256(formatted_text.encode("utf-8")).hexdigest()[:16]
+    """Return a stable full SHA-256 document content hash."""
+    return hash_text(formatted_text)
 
 
 def reset_doc_state():
-    """Clears per-session AI outputs when a different document is loaded."""
-    for key in [
-        "summary",
-        "concept_map",
-        "chat_history",
-        "last_chat_prompt",
-        "feynman_grade",
-        "quiz",
-        "quiz_submitted",
-        "quiz_answers",
-        "quiz_index",
-        "weak_topics",
-        "flashcards",
-        "last_quiz_score",
-        "notes_diff",
-        "audio_recap",
-    ]:
-        st.session_state.pop(key, None)
+    """Backward-compatible wrapper for clearing document-specific AI state."""
+    reset_ai_state()
 
 
 def clear_document():
-    """Removes the active document so the user can upload a new one."""
-    for key in ["file_id", "doc_hash", "file_name", "pages", "formatted_text", "word_count"]:
-        st.session_state.pop(key, None)
-    reset_doc_state()
+    """Backward-compatible wrapper for clearing the active document."""
+    _clear_document()
 
 
-def store_loaded_document(file_id: str, file_name: str, pages: list[dict]):
-    """Stores extracted pages, formatted text, and doc_hash in session_state."""
-    formatted_text = format_pages_for_llm(pages)
-    st.session_state["file_id"] = file_id
-    st.session_state["file_name"] = file_name
-    st.session_state["pages"] = pages
-    st.session_state["formatted_text"] = formatted_text
-    st.session_state["doc_hash"] = compute_doc_hash(formatted_text)
-    st.session_state["word_count"] = sum(len(p["text"].split()) for p in pages)
-    reset_doc_state()
+def store_loaded_document(
+    file_id: str, file_name: str, pages: list[dict], source_bytes_hash: str | None = None
+):
+    """Backward-compatible wrapper around the centralized document state store."""
+    _store_loaded_document(file_id, file_name, pages, source_bytes_hash)
 
 
 def load_sample_notes():
@@ -403,20 +387,23 @@ def load_sample_notes():
 
 
 def handle_upload(uploaded_file):
-    """Validates, extracts, and stores an uploaded file with friendly errors."""
+    """Validate and extract an upload using its content hash as identity."""
     if uploaded_file is None:
-        return
-    file_id = f"{uploaded_file.name}_{uploaded_file.size}"
-    if st.session_state.get("file_id") == file_id:
         return
 
     try:
+        file_bytes = uploaded_file.getvalue()
+        source_hash = hash_bytes(file_bytes)
+        file_id = f"{uploaded_file.name}:{source_hash}"
+        if st.session_state.get("file_id") == file_id:
+            return
+
         with st.status(f"Extracting text from **{uploaded_file.name}**...", expanded=False) as status:
-            pages = extract_text_from_file(uploaded_file.name, uploaded_file.read())
-            store_loaded_document(file_id, uploaded_file.name, pages)
+            pages = extract_text_from_file(uploaded_file.name, file_bytes)
+            store_loaded_document(file_id, uploaded_file.name, pages, source_hash)
             status.update(label="Document ready", state="complete")
         st.rerun()
-    except ValueError as err:
+    except (ValueError, UnicodeError) as err:
         st.error(str(err))
     except Exception as err:
         st.error(f"Could not read file: {err}")
@@ -444,7 +431,7 @@ def render_sidebar(doc_loaded: bool):
         if doc_loaded:
             st.divider()
             st.markdown('<div class="sidebar-section-label">ACTIVE DOCUMENT</div>', unsafe_allow_html=True)
-            st.markdown(f"**{st.session_state['file_name']}**")
+            st.markdown(f"**{html.escape(st.session_state['file_name'])}**")
             st.caption(
                 f"{len(st.session_state['pages'])} page(s) · {st.session_state['word_count']:,} words"
             )
@@ -461,11 +448,11 @@ def render_sidebar(doc_loaded: bool):
 
 def render_page_header(title: str, subtitle: str, doc_loaded: bool = False):
     """Consistent header block across all pages."""
-    st.markdown(f'<div class="page-title">{title}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="page-title">{html.escape(title)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="page-subtitle">{html.escape(subtitle)}</div>', unsafe_allow_html=True)
     if doc_loaded:
         st.markdown(
-            f'<div class="sf-doc-pill">Active: {st.session_state["file_name"]} · {len(st.session_state["pages"])} page(s)</div>',
+            f'<div class="sf-doc-pill">Active: {html.escape(st.session_state["file_name"])} · {len(st.session_state["pages"])} page(s)</div>',
             unsafe_allow_html=True,
         )
 

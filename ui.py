@@ -6,6 +6,7 @@ import html
 import streamlit as st
 
 from config import settings
+from core.errors import safe_user_message
 from extract import extract_text_from_file
 from state import (
     clear_document_state,

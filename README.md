@@ -65,7 +65,7 @@ python -m compileall -q .
 python -m pip check
 ```
 
-GitHub Actions runs the same checks on Python 3.11, 3.12, and 3.13 for pushes and pull requests targeting `main` or `stage-5-production-readiness`.
+GitHub Actions runs the same checks on Python 3.11, 3.12, 3.13, 3.14, and 3.15 for pushes and pull requests targeting `main` or `stage-5-production-readiness`.
 
 ## Deploy to Streamlit Community Cloud
 
@@ -79,6 +79,20 @@ GitHub Actions runs the same checks on Python 3.11, 3.12, and 3.13 for pushes an
    ```
 
 5. Deploy and confirm the app starts, accepts a small document, and can complete one Gemini-powered feature.
+
+## Bootcamp demo checklist
+
+Before presenting, complete a full rehearsal using the deployed app and a non-confidential sample PDF:
+
+1. Open the app and confirm the Home screen loads without errors.
+2. Upload a short course PDF and confirm its pages are extracted.
+3. Generate a Summary & Audio result and inspect its source-page references.
+4. Generate a Concept Mind Map.
+5. Ask the Teach-Back Tutor a question about the uploaded material.
+6. Generate a quiz, answer a question, and export the flashcards if time permits.
+7. Refresh the browser and confirm the app recovers cleanly. Session data is not a permanent workspace, so do not rely on results surviving a new session.
+
+For the live presentation, keep a small sample PDF ready, verify the internet connection and Gemini quota, and have screenshots or a short screen recording available as a backup. Never display an API key or upload private student documents.
 
 Do not commit `.env`, `.streamlit/secrets.toml`, API keys, or uploaded study documents. The repository's `.gitignore` excludes local secrets and common generated files.
 

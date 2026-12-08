@@ -543,6 +543,18 @@ def inject_css():
         .sidebar-material-meta span { padding: 0 .18rem; color: #526078; }
 
         /* Home dashboard layout */
+        .st-key-home_spotlight {
+            max-width: 760px; margin: 0 auto 2.3rem; padding: 1.25rem !important;
+            background: #111827 !important; border: 1px solid rgba(87,139,250,.45) !important;
+            border-radius: 14px !important; box-shadow: 0 0 0 1px rgba(87,139,250,.05), 0 14px 42px rgba(0,0,0,.17);
+        }
+        .st-key-home_spotlight [data-testid="stFileUploader"] section {
+            background: rgba(87,139,250,.045) !important; border: 1px dashed rgba(87,139,250,.35) !important;
+            border-radius: 10px !important; padding: .8rem !important;
+        }
+        .st-key-home_spotlight [data-testid="stTextInput"] input {
+            background: #0B0F17 !important; border-color: rgba(148,163,184,.2) !important;
+        }
         .sf-status-strip {
             display: flex; align-items: center; justify-content: space-between; gap: 1rem;
             padding: .58rem .8rem; margin: -.35rem 0 2.3rem;

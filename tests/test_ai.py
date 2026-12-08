@@ -4,7 +4,14 @@
 import pytest
 from pydantic import ValidationError
 
-from ai import _parse_json_response, chunk_pages, retrieve_relevant_pages
+import ai
+from ai import (
+    _friendly_ai_error,
+    _parse_json_response,
+    chunk_pages,
+    retrieve_relevant_pages,
+)
+from config import settings
 from schemas import (
     ConceptMap,
     DocumentSummary,
@@ -178,3 +185,38 @@ def test_page_retriever_preserves_page_markers_and_context_budget():
 
     assert "[Page " in result
     assert len(result) <= 700
+
+
+
+def test_gemini_client_uses_configured_request_timeout(monkeypatch):
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(ai, "get_api_key", lambda: "test-key")
+    monkeypatch.setattr(ai.genai, "Client", FakeClient)
+
+    ai.get_client()
+
+    assert captured["api_key"] == "test-key"
+    assert captured["http_options"].timeout == settings.request_timeout_ms
+    assert settings.request_timeout_ms == 60_000
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (RuntimeError("429 RESOURCE_EXHAUSTED quota"), "usage limit"),
+        (RuntimeError("Request timed out"), "timed out"),
+        (RuntimeError("503 Service Unavailable"), "temporarily unavailable"),
+        (RuntimeError("401 API key invalid"), "authentication failed"),
+        (RuntimeError("unexpected provider internals"), "couldn't complete"),
+    ],
+)
+def test_friendly_ai_errors_do_not_expose_provider_details(error, expected):
+    message = _friendly_ai_error(error)
+
+    assert expected in message.lower()
+    assert "provider internals" not in message.lower()

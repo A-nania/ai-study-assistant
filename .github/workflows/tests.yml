@@ -2,7 +2,7 @@ name: Python tests
 
 on:
   push:
-    branches: [main, stage-1-2-foundation-ai-pipeline]
+    branches: [main, stage-1-foundation-ai-pipeline]
   pull_request:
     branches: [main]
 

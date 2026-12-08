@@ -245,12 +245,12 @@ def _generate_text(
 def _parse_json_response(raw_text: str) -> dict:
     """Parse a JSON object, tolerating fences and harmless surrounding text."""
 
-    cleaned = (raw_text or "").strip().lstrip("\\ufeff")
+    cleaned = (raw_text or "").strip().lstrip("\ufeff")
     decoder = json.JSONDecoder()
 
     candidates = [cleaned]
     fenced = re.search(
-        r"```(?:json)?\\s*(.*?)\\s*```",
+        r"```(?:json)?\s*(.*?)\s*```",
         cleaned,
         flags=re.IGNORECASE | re.DOTALL,
     )
@@ -295,10 +295,10 @@ def _generate_structured(
         if attempt:
             detail = str(last_error or "The previous response was invalid.")[:1200]
             retry_instruction = (
-                "\\n\\nYour previous response could not be parsed or validated. "
+                "\n\nYour previous response could not be parsed or validated. "
                 "Return one complete JSON object only. Do not use Markdown fences, "
                 "comments, or introductory text. Correct these validation issues: "
-                f"{detail}\\n"
+                f"{detail}\n"
             )
 
         try:

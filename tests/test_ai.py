@@ -4,7 +4,7 @@
 import pytest
 from pydantic import ValidationError
 
-from ai import _parse_json_response, chunk_pages
+from ai import _parse_json_response, chunk_pages, retrieve_relevant_pages
 from schemas import (
     ConceptMap,
     DocumentSummary,
@@ -141,3 +141,40 @@ def test_document_summary_accepts_valid_data():
 
     assert summary.title == "Introduction to Python"
     assert summary.key_terms[0].source_page == 1
+
+
+
+def test_page_retriever_finds_relevant_content_near_end_of_document():
+    pages = [
+        {"page": 1, "text": "Introduction to basic programming variables and loops."},
+        {"page": 2, "text": "Data structures include arrays and linked lists."},
+        {"page": 3, "text": "Operating systems manage processes and memory."},
+        {"page": 4, "text": "Database systems organize relational tables."},
+        {"page": 40, "text": "Quantum entanglement describes correlated quantum states."},
+    ]
+
+    result = retrieve_relevant_pages(
+        pages,
+        "Explain quantum entanglement and correlated quantum states",
+        max_chars=500,
+    )
+
+    assert "[Page 40]" in result
+    assert "Quantum entanglement" in result
+    assert "[Page 1]" not in result
+
+
+def test_page_retriever_preserves_page_markers_and_context_budget():
+    pages = [
+        {"page": number, "text": f"Neural networks learn features and representations. Page {number}."}
+        for number in range(1, 21)
+    ]
+
+    result = retrieve_relevant_pages(
+        pages,
+        "neural networks learn features",
+        max_chars=700,
+    )
+
+    assert "[Page " in result
+    assert len(result) <= 700

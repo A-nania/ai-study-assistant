@@ -107,7 +107,7 @@ def _grade_safely(
             "has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 

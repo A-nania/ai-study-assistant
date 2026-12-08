@@ -24,8 +24,8 @@ class SectionTakeaway(StrictModel):
 class DocumentSummary(StrictModel):
     title: str = Field(min_length=1, max_length=200)
     tldr: str = Field(min_length=1, max_length=1200, description="A crisp three-sentence overview")
-    key_terms: list[KeyTerm] = Field(max_length=40)
-    sections: list[SectionTakeaway] = Field(max_length=30)
+    key_terms: list[KeyTerm] = Field(min_length=1, max_length=40)
+    sections: list[SectionTakeaway] = Field(min_length=1, max_length=30)
 
 
 class ConceptNode(StrictModel):

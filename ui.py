@@ -1197,7 +1197,7 @@ def handle_upload(uploaded_file):
         st.error(str(err))
 
     except Exception as err:
-        st.error(f"Could not read file: {err}")
+        st.error(f"Could not read file: {safe_user_message(err)}")
 
 
 # ---------------------------------------------------------

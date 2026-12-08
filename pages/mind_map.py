@@ -117,8 +117,7 @@ def render(doc_hash: str, formatted_text: str):
             # Keep relationship text in the list below. Long edge labels
             # overlap nodes in dense maps, so expose the relation as a tooltip.
             label="",
-            title=edge.relation,
-            color={"color": "#52647D", "highlight": "#789EFF"},
+            color="#64748B",
             width=1.5,
         )
         for edge in cmap.edges

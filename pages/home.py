@@ -1,152 +1,230 @@
-"""Home workspace for StudyForge AI."""
+"""Home dashboard for the StudyForge AI learning workspace."""
 
+from __future__ import annotations
+
+from datetime import date
 import html
 
 import streamlit as st
 
-from ui import (
-    ALL_TOOLS,
-    clear_document,
-    handle_upload,
-    load_sample_notes,
-)
+from ui import ALL_TOOLS, handle_upload, load_sample_notes
 
 
-CARDS_PER_ROW = 3
+TOOL_PRESENTATION = {
+    "Summary & Audio": {
+        "icon": ":material/description:",
+        "badge": "🔵",
+        "color": "#578BFA",
+        "description": "Page-cited study guide and 60-second audio recap.",
+    },
+    "Concept Mind Map": {
+        "icon": ":material/hub:",
+        "badge": "🟢",
+        "color": "#22C55E",
+        "description": "Interactive knowledge graph of key ideas.",
+    },
+    "Teach-Back Tutor": {
+        "icon": ":material/school:",
+        "badge": "🟣",
+        "color": "#A78BFA",
+        "description": "Socratic chat and Feynman explanation grader.",
+    },
+    "Notes vs. Textbook": {
+        "icon": ":material/menu_book:",
+        "badge": "🟠",
+        "color": "#F59E0B",
+        "description": "Audit your notes for gaps and errors.",
+    },
+    "Quiz & Flashcards": {
+        "icon": ":material/psychology:",
+        "badge": "🩵",
+        "color": "#22D3EE",
+        "description": "Adaptive MCQs and Anki CSV flashcards.",
+    },
+}
 
 
-def _render_tool_card(tool: dict, doc_loaded: bool) -> None:
-    """Render one consistent study-tool card."""
-    with st.container(key=f"tool_card_{tool['name']}"):
-        st.markdown(
-            f"**{tool['icon']} {html.escape(tool['name'])}**"
+def _status_strip(doc_loaded: bool) -> None:
+    """Show real document/session status only."""
+    today = date.today().strftime("%A, %B %d")
+    if doc_loaded:
+        filename = html.escape(st.session_state.get("file_name", "Untitled material"))
+        status = f"Active: {filename}"
+        pages = len(st.session_state.get("pages", []))
+        words = int(st.session_state.get("word_count", 0) or 0)
+        pills = (
+            f'<span class="sf-status-pill">{pages:,} pages</span>'
+            f'<span class="sf-status-pill">{words:,} words</span>'
         )
-        st.markdown(
-            f'<div class="tool-card-desc">{html.escape(tool["desc"])}</div>',
-            unsafe_allow_html=True,
-        )
-        if st.button(
-            "Open tool",
-            icon=":material/arrow_forward:",
-            key=f"tool_open_{tool['name']}",
-            disabled=not doc_loaded,
-            help="Upload a document first" if not doc_loaded else f"Open {tool['name']}",
-            use_container_width=True,
-        ):
-            st.session_state["active_view"] = tool["name"]
-            st.rerun()
+        score = st.session_state.get("last_quiz_score")
+        if score is not None:
+            try:
+                score_value = float(score)
+                if 0 <= score_value <= 1:
+                    score_value *= 100
+                pills += f'<span class="sf-status-pill">Last Quiz: {score_value:.0f}%</span>'
+            except (TypeError, ValueError):
+                pass
+    else:
+        status = "No document loaded"
+        pills = '<span class="sf-status-pill">Ready when you are</span>'
 
-
-def _render_hero(loaded: bool) -> None:
-    eyebrow = "YOUR STUDY WORKSPACE" if loaded else "YOUR PERSONAL STUDY WORKSPACE"
-    heading = (
-        'Ready to <span>learn.</span>'
-        if loaded
-        else 'Turn study material into<br><span>real understanding.</span>'
-    )
-    description = (
-        "Your document is ready. Choose a study tool or continue to your summary."
-        if loaded
-        else "Upload lecture notes or a textbook. Understand difficult concepts, "
-             "connect ideas, and test what you actually remember."
-    )
     st.markdown(
-        f'<div class="sf-home-hero">'
-        f'<div class="sf-home-eyebrow">{eyebrow}</div>'
-        f'<div class="sf-home-heading">{heading}</div>'
-        f'<div class="sf-home-description">{description}</div>'
-        f'</div>',
+        '<div class="sf-status-strip">'
+        '<div class="sf-status-left"><span class="sf-live-dot"></span>'
+        f'<span>{html.escape(today)}</span><span>·</span>'
+        f'<span class="sf-status-name">{status}</span></div>'
+        f'<div class="sf-status-right">{pills}</div></div>',
         unsafe_allow_html=True,
     )
 
 
-def _render_upload_workspace() -> None:
-    _render_hero(False)
-    with st.container(border=True):
-        st.markdown("#### Start with your document")
-        st.caption("PDF, DOCX or TXT · Maximum file size: 25 MB")
-        uploaded_file = st.file_uploader(
-            "Choose a study document",
+def _hero() -> None:
+    st.markdown(
+        '<div class="sf-home-center">'
+        '<h1>How can I help you learn?</h1>'
+        '<p>Bring your study material. Build understanding, one idea at a time.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_upload_spotlight() -> None:
+    with st.container():
+        st.markdown(
+            '<div class="sf-spotlight">'
+            '<div class="sf-spotlight-label">＋ &nbsp; Upload Study Material '
+            '(PDF, DOCX, TXT · max 25 MB)</div>',
+            unsafe_allow_html=True,
+        )
+        uploaded = st.file_uploader(
+            "Upload study material",
             type=["pdf", "docx", "txt"],
             key="primary_uploader",
             label_visibility="collapsed",
         )
-        handle_upload(uploaded_file)
-        st.divider()
-        col_copy, col_action = st.columns([3, 1.4], vertical_alignment="center")
-        with col_copy:
-            st.markdown("**Want to explore first?**")
-            st.caption("Try the built-in Machine Learning lecture notes.")
-        with col_action:
+        handle_upload(uploaded)
+        left, right = st.columns([1, 1], vertical_alignment="center")
+        with left:
+            st.caption("Drop a file above, or browse your computer.")
+        with right:
             if st.button(
-                "Try sample notes",
-                icon=":material/bolt:",
+                "Try Sample ML Notes",
+                icon=":material/auto_awesome:",
+                key="try_sample_notes",
                 use_container_width=True,
             ):
                 load_sample_notes()
                 st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
 
 
-def _render_active_document() -> None:
-    _render_hero(True)
-    file_name = html.escape(st.session_state.get("file_name", "Untitled document"))
-    page_count = len(st.session_state.get("pages", []))
-    word_count = st.session_state.get("word_count", 0)
+def _render_active_spotlight() -> None:
+    filename = html.escape(st.session_state.get("file_name", "Untitled material"))
+    pages = len(st.session_state.get("pages", []))
+    words = int(st.session_state.get("word_count", 0) or 0)
 
-    with st.container(border=True):
-        st.markdown("**:material/description: ACTIVE DOCUMENT**")
-        st.markdown(f"### {file_name}")
-        st.markdown(
-            '<span class="sf-status-ready">● Ready for study</span>',
-            unsafe_allow_html=True,
-        )
-        st.divider()
-        metric_cols = st.columns(3)
-        metric_cols[0].metric("Pages", f"{page_count:,}")
-        metric_cols[1].metric("Words", f"{word_count:,}")
-        metric_cols[2].metric("Study tools", len(ALL_TOOLS))
-        st.divider()
-        col_continue, col_change = st.columns([2, 1])
-        with col_continue:
-            if st.button(
-                "Continue studying",
-                icon=":material/arrow_forward:",
-                type="primary",
-                use_container_width=True,
-            ):
-                st.session_state["active_view"] = "Summary & Audio"
-                st.rerun()
-        with col_change:
-            if st.button(
-                "Change document",
-                icon=":material/swap_horiz:",
-                use_container_width=True,
-            ):
-                clear_document()
-                st.rerun()
-
-
-def _render_study_tools(doc_loaded: bool) -> None:
     st.markdown(
-        '<div class="section-label">YOUR STUDY TOOLS</div>',
+        '<div class="sf-spotlight">'
+        '<div class="sf-spotlight-label">ACTIVE STUDY MATERIAL</div>'
+        f'<div class="sf-spotlight-file">{filename}</div>'
+        f'<div class="sf-spotlight-meta">{pages:,} pages · {words:,} words</div>'
+        '</div>',
         unsafe_allow_html=True,
     )
-    st.caption("Choose the approach that best supports your next study session.")
-    if not doc_loaded:
-        st.caption("Upload a document to unlock all six study experiences.")
 
-    for start in range(0, len(ALL_TOOLS), CARDS_PER_ROW):
-        row_tools = ALL_TOOLS[start:start + CARDS_PER_ROW]
-        columns = st.columns(CARDS_PER_ROW, gap="medium")
-        for column, tool in zip(columns, row_tools):
-            with column:
-                _render_tool_card(tool, doc_loaded)
+    prompt_col, send_col = st.columns([5, 1], vertical_alignment="bottom")
+    with prompt_col:
+        prompt = st.text_input(
+            "Ask your document",
+            placeholder="Ask anything about this document...",
+            label_visibility="collapsed",
+            key="home_document_prompt",
+        )
+    with send_col:
+        send = st.button(
+            "Send",
+            icon=":material/arrow_forward:",
+            type="primary",
+            key="home_send_prompt",
+            use_container_width=True,
+        )
+
+    continue_col, switch_col = st.columns([2, 1], vertical_alignment="center")
+    with continue_col:
+        if st.button(
+            "Continue Studying",
+            icon=":material/arrow_forward:",
+            type="primary",
+            key="home_continue_studying",
+            use_container_width=True,
+        ):
+            st.session_state["active_view"] = "Summary & Audio"
+            st.rerun()
+    with switch_col:
+        if st.button(
+            "Switch Document",
+            icon=":material/swap_horiz:",
+            key="home_switch_document",
+            use_container_width=True,
+        ):
+            st.session_state["focus_home_uploader"] = True
+            st.session_state["active_view"] = "Home"
+            from ui import clear_document
+            clear_document()
+            st.rerun()
+
+    if send:
+        if not prompt.strip():
+            st.warning("Enter a question first.")
+        else:
+            initial_history = st.session_state.get("chat_history", [])
+            if not initial_history:
+                initial_history = [{
+                    "role": "assistant",
+                    "content": (
+                        "Let's work through your study material together. "
+                        "I'll help you reason through it step by step."
+                    ),
+                }]
+            initial_history.append({"role": "user", "content": prompt.strip()})
+            st.session_state["chat_history"] = initial_history
+            st.session_state["tutor_pending_prompt"] = prompt.strip()
+            st.session_state["tutor_autostart"] = True
+            st.session_state["active_view"] = "Teach-Back Tutor"
+            st.rerun()
+
+
+def _render_tool_cards(doc_loaded: bool) -> None:
+    st.markdown('<div class="sf-tool-heading">STUDY TOOLS</div>', unsafe_allow_html=True)
+    tool_rows = [ALL_TOOLS[:3], ALL_TOOLS[3:]]
+    for row_tools in tool_rows:
+        columns = st.columns(3, gap="medium")
+        for col, tool in zip(columns, row_tools):
+            presentation = TOOL_PRESENTATION[tool["name"]]
+            with col:
+                label = (
+                    f"{presentation['badge']}  **{tool['name']}**\n\n"
+                    f"{presentation['description']}"
+                )
+                if st.button(
+                    label,
+                    key=f"tool_card_{tool['name']}",
+                    type="secondary",
+                    disabled=not doc_loaded,
+                    help="Upload a document first" if not doc_loaded else f"Open {tool['name']}",
+                    use_container_width=True,
+                ):
+                    st.session_state["active_view"] = tool["name"]
+                    st.rerun()
 
 
 def render(doc_loaded: bool) -> None:
-    """Render the StudyForge home workspace."""
+    """Render the Home dashboard."""
+    _status_strip(doc_loaded)
+    _hero()
     if doc_loaded:
-        _render_active_document()
+        _render_active_spotlight()
     else:
-        _render_upload_workspace()
-    _render_study_tools(doc_loaded)
+        _render_upload_spotlight()
+    _render_tool_cards(doc_loaded)

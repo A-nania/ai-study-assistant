@@ -6,6 +6,7 @@ and shared empty-state components for StudyForge AI.
 """
 
 import hashlib
+import html
 import streamlit as st
 from extract import extract_text_from_file, format_pages_for_llm
 
@@ -128,6 +129,10 @@ def inject_css():
             color: #CBD5E1 !important;
             transition: background-color 0.15s ease, color 0.15s ease;
         }
+        section[data-testid="stSidebar"] .stButton > button > div {
+            justify-content: flex-start !important;
+            width: 100%;
+        }
         section[data-testid="stSidebar"] .stButton > button:hover {
             background-color: #1C2637 !important;
             color: #F1F5F9 !important;
@@ -184,73 +189,34 @@ def inject_css():
             background-color: #151E2E;
         }
 
-        /* Responsive 3 -> 2 -> 1 Column Study Tool Cards (no truncation) */
-        div[data-testid="stHorizontalBlock"]:has(.tool-card-anchor) {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 1rem !important;
+        /* Study tool cards: a keyed container per card, so nothing depends on Streamlit's
+           internal column markup. Text wraps naturally and is never truncated. */
+        div[class*="st-key-tool_card_"] {
+            background-color: #111827;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
+            padding: 1.1rem 1.15rem 1.15rem 1.15rem;
+            gap: 0.55rem;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
-        div[data-testid="stHorizontalBlock"]:has(.tool-card-anchor) > div[data-testid="column"] {
-            flex: 0 0 calc(33.333% - 0.67rem) !important;
-            max-width: calc(33.333% - 0.67rem) !important;
-            width: calc(33.333% - 0.67rem) !important;
-            min-width: 0 !important;
-        }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button {
-            height: 165px !important;
-            min-height: 165px !important;
-            width: 100% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            justify-content: flex-start !important;
-            text-align: left !important;
-            background-color: #111827 !important;
-            border: 1px solid rgba(148, 163, 184, 0.16) !important;
-            border-radius: 12px !important;
-            padding: 1.2rem !important;
-            gap: 0.55rem !important;
-            cursor: pointer !important;
-            overflow: hidden !important;
-            transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease !important;
-        }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button:hover:not(:disabled) {
+        div[class*="st-key-tool_card_"]:hover {
             transform: translateY(-2px);
-            background-color: #161F30 !important;
-            border-color: rgba(87, 139, 250, 0.45) !important;
+            border-color: rgba(87, 139, 250, 0.45);
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
         }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button:disabled {
-            opacity: 0.55;
-            cursor: not-allowed !important;
+        div[class*="st-key-tool_card_"] [data-testid="stIconMaterial"] {
+            color: #578BFA;
         }
-        /* Force natural multi-line wrapping inside cards—never truncate */
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button *,
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button div,
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button p {
-            white-space: normal !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            text-align: left !important;
-            max-width: 100% !important;
+        div[class*="st-key-tool_card_"] [data-testid="stMarkdownContainer"] p {
+            margin: 0;
         }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button [data-testid="stIconMaterial"] {
-            font-size: 1.35rem !important;
-            color: #578BFA !important;
-            margin-bottom: 0.25rem !important;
-        }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button p {
-            font-size: 0.87rem !important;
-            line-height: 1.45 !important;
-            color: #94A3B8 !important;
-            margin: 0 !important;
-        }
-        div[data-testid="column"]:has(.tool-card-anchor) .stButton > button p strong {
-            display: block;
-            font-size: 1rem !important;
-            font-weight: 600;
-            color: #F1F5F9 !important;
-            margin-bottom: 0.3rem;
+        .tool-card-desc {
+            font-size: 0.87rem;
+            line-height: 1.5;
+            color: #94A3B8;
+            margin: 0.3rem 0 0.7rem 0;
+            min-height: 4.6rem;
+            overflow-wrap: anywhere;
         }
 
         /* Content & Active Document Cards */
@@ -323,27 +289,11 @@ def inject_css():
             margin-bottom: 0.65rem;
         }
 
-        /* Tablet: 2 columns */
-        @media (max-width: 1024px) {
-            div[data-testid="stHorizontalBlock"]:has(.tool-card-anchor) > div[data-testid="column"] {
-                flex: 0 0 calc(50% - 0.5rem) !important;
-                max-width: calc(50% - 0.5rem) !important;
-                width: calc(50% - 0.5rem) !important;
-            }
-        }
-        /* Mobile: 1 column */
+        /* Mobile */
         @media (max-width: 640px) {
-            .block-container { padding: 2.2rem 1rem 2.5rem 1rem !important; }
+            .block-container { padding: 3.4rem 1rem 2.5rem 1rem !important; }
             .page-title { font-size: 1.45rem; }
-            div[data-testid="stHorizontalBlock"]:has(.tool-card-anchor) > div[data-testid="column"] {
-                flex: 0 0 100% !important;
-                max-width: 100% !important;
-                width: 100% !important;
-            }
-            div[data-testid="column"]:has(.tool-card-anchor) .stButton > button {
-                height: auto !important;
-                min-height: 135px !important;
-            }
+            .tool-card-desc { min-height: 0; }
             .stButton > button { min-height: 44px; }
         }
         </style>
@@ -412,7 +362,7 @@ def handle_upload(uploaded_file):
 
     try:
         with st.status(f"Extracting text from **{uploaded_file.name}**...", expanded=False) as status:
-            pages = extract_text_from_file(uploaded_file.name, uploaded_file.read())
+            pages = extract_text_from_file(uploaded_file.name, uploaded_file.getvalue())
             store_loaded_document(file_id, uploaded_file.name, pages)
             status.update(label="Document ready", state="complete")
         st.rerun()
@@ -446,7 +396,7 @@ def render_sidebar(doc_loaded: bool):
             st.markdown('<div class="sidebar-section-label">ACTIVE DOCUMENT</div>', unsafe_allow_html=True)
             st.markdown(f"**{st.session_state['file_name']}**")
             st.caption(
-                f"{len(st.session_state['pages'])} page(s) · {st.session_state['word_count']:,} words"
+                f"{len(st.session_state['pages'])} page(s) \u00b7 {st.session_state['word_count']:,} words"
             )
             if st.button(
                 "Switch document",
@@ -465,7 +415,7 @@ def render_page_header(title: str, subtitle: str, doc_loaded: bool = False):
     st.markdown(f'<div class="page-subtitle">{subtitle}</div>', unsafe_allow_html=True)
     if doc_loaded:
         st.markdown(
-            f'<div class="sf-doc-pill">Active: {st.session_state["file_name"]} · {len(st.session_state["pages"])} page(s)</div>',
+            f'<div class="sf-doc-pill">Active: {html.escape(st.session_state["file_name"])} \u00b7 {len(st.session_state["pages"])} page(s)</div>',
             unsafe_allow_html=True,
         )
 

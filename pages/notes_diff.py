@@ -33,7 +33,7 @@ def render(formatted_text: str):
         try:
             notes_text = pasted_notes.strip()
             if notes_file is not None:
-                extracted_notes = extract_text_from_file(notes_file.name, notes_file.read())
+                extracted_notes = extract_text_from_file(notes_file.name, notes_file.getvalue())
                 notes_text = format_pages_for_llm(extracted_notes)
 
             if not notes_text:

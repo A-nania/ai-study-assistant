@@ -18,7 +18,7 @@ def render(formatted_text: str):
 
     weak_topics = st.session_state.get("weak_topics", [])
     if weak_topics:
-        st.warning(f"Weak spots detected: **{', '.join(weak_topics)}** — your next quiz will focus on these.")
+        st.warning(f"Weak spots detected: **{', '.join(weak_topics)}** \u2014 your next quiz will focus on these.")
 
     col_a, col_b, col_c = st.columns([1.2, 1.2, 1])
     with col_a:
@@ -38,6 +38,8 @@ def render(formatted_text: str):
                 st.session_state["quiz_submitted"] = False
                 st.session_state["quiz_answers"] = {}
                 st.session_state["quiz_index"] = 0
+                # New id per quiz so radio widgets never reuse state from an older quiz
+                st.session_state["quiz_version"] = st.session_state.get("quiz_version", 0) + 1
                 status.update(label="Quiz ready", state="complete")
         except Exception as err:
             st.error(f"Quiz generation failed: {err}")
@@ -53,7 +55,7 @@ def render(formatted_text: str):
         idx = st.session_state["quiz_index"]
         answered_count = sum(1 for v in st.session_state["quiz_answers"].values() if v is not None)
 
-        st.progress(answered_count / total, text=f"Question {idx + 1} of {total} · {answered_count} answered")
+        st.progress(answered_count / total, text=f"Question {idx + 1} of {total} \u00b7 {answered_count} answered")
 
         q = quiz.questions[idx]
         st.markdown(
@@ -67,7 +69,7 @@ def render(formatted_text: str):
             "Select an answer:",
             q.options,
             index=saved_opt_idx,
-            key=f"quiz_q_{idx}",
+            key=f"quiz_q_{st.session_state.get('quiz_version', 0)}_{idx}",
             label_visibility="collapsed",
         )
         st.session_state["quiz_answers"][idx] = choice
@@ -96,11 +98,11 @@ def render(formatted_text: str):
                 chosen = st.session_state["quiz_answers"].get(i)
                 if chosen == correct_opt:
                     score += 1
-                    st.success(f"Q{i + 1}: Correct (Page {item.source_page}) — {item.explanation}")
+                    st.success(f"Q{i + 1}: Correct (Page {item.source_page}) \u2014 {item.explanation}")
                 else:
                     missed.append(item.topic)
                     st.error(
-                        f"Q{i + 1}: Incorrect. Correct answer: **{correct_opt}** (Page {item.source_page}) — {item.explanation}"
+                        f"Q{i + 1}: Incorrect. Correct answer: **{correct_opt}** (Page {item.source_page}) \u2014 {item.explanation}"
                     )
 
             st.session_state["weak_topics"] = list(dict.fromkeys(missed))
@@ -120,7 +122,7 @@ def render(formatted_text: str):
         fc_set = st.session_state["flashcards"]
         st.markdown("##### Targeted Review Flashcards")
         for idx, card in enumerate(fc_set.cards, start=1):
-            with st.expander(f"Card {idx}: {card.front} · Page {card.source_page}"):
+            with st.expander(f"Card {idx}: {card.front} \u00b7 Page {card.source_page}"):
                 st.write(card.back)
 
         buf = io.StringIO()

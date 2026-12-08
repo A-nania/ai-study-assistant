@@ -64,7 +64,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         script, audio_bytes = st.session_state["audio_recap"]
         with st.container(border=True):
             st.markdown("##### :material/headphones: Audio Study Briefing")
-            st.audio(audio_bytes, format="audio/mp3")
+            st.audio(audio_bytes, format="audio/mpeg")
             c_t, c_d = st.columns([3, 1])
             with c_t:
                 with st.expander("View transcript"):
@@ -75,7 +75,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                     icon=":material/download:",
                     data=audio_bytes,
                     file_name="study_recap.mp3",
-                    mime="audio/mp3",
+                    mime="audio/mpeg",
                     use_container_width=True,
                 )
 
@@ -118,7 +118,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         with col_sec:
             st.markdown("##### Section Takeaways")
             for sec in summary.sections:
-                with st.expander(f"{sec.section_title} · Page {sec.source_page}", expanded=True):
+                with st.expander(f"{sec.section_title} \u00b7 Page {sec.source_page}", expanded=True):
                     for bullet in sec.takeaways:
                         st.markdown(f"- {bullet}")
                     if verify_quote_in_page(sec.quote, sec.source_page, pages):

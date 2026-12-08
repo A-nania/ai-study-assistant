@@ -1,4 +1,4 @@
-"""Teach-Back Tutor page: streaming Socratic chat (duplicate-safe) and Feynman grader."""
+"""Teach-Back Tutor page: streaming Socratic chat and Feynman grader."""
 
 import streamlit as st
 from ai import grade_feynman_explanation, teach_back_chat_stream
@@ -24,7 +24,6 @@ def render(formatted_text: str):
     with c_clear:
         if mode == "Socratic Tutor Chat" and st.button("Clear Chat", icon=":material/delete_outline:", use_container_width=True):
             st.session_state.pop("chat_history", None)
-            st.session_state.pop("last_chat_prompt", None)
             st.rerun()
 
     if mode == "Socratic Tutor Chat":
@@ -41,9 +40,9 @@ def render(formatted_text: str):
                 st.markdown(msg["content"])
 
         user_input = st.chat_input("Ask a question or answer the tutor...")
-        # Duplicate submission guard across Streamlit reruns
-        if user_input and user_input != st.session_state.get("last_chat_prompt"):
-            st.session_state["last_chat_prompt"] = user_input
+        # st.chat_input returns a value only on the single rerun that follows a submit,
+        # so no extra duplicate guard is needed (and one would block sending "yes" twice).
+        if user_input:
             st.session_state["chat_history"].append({"role": "user", "content": user_input})
             with st.chat_message("user"):
                 st.markdown(user_input)

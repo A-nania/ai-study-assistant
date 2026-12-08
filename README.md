@@ -11,15 +11,15 @@ An AI-powered active-recall study assistant built with **Streamlit**, **Google G
 
 ## Project Structure
     ai-study-assistant/
-    ├── .streamlit/config.toml   # Theme & minimal toolbar config
-    ├── app.py                   # Entry point & page router
-    ├── ui.py                    # Shared CSS, sidebar, & state helpers
-    ├── extract.py               # PDF, DOCX, & TXT extraction
-    ├── schemas.py               # Pydantic JSON schemas
-    ├── ai.py                    # Gemini calls, map-reduce, & validation
-    ├── pages/                   # Modular page views
-    ├── requirements.txt
-    └── .env.example
+    |-- .streamlit/config.toml   # Theme & minimal toolbar config
+    |-- app.py                   # Entry point & page router
+    |-- ui.py                    # Shared CSS, sidebar, & state helpers
+    |-- extract.py               # PDF, DOCX, & TXT extraction
+    |-- schemas.py               # Pydantic JSON schemas
+    |-- ai.py                    # Gemini calls, map-reduce, & validation
+    |-- pages/                   # Modular page views
+    |-- requirements.txt
+    `-- .env.example
 
 ## Install & Run Locally
     git clone https://github.com/A-nania/ai-study-assistant.git

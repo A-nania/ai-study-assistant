@@ -1,8 +1,30 @@
-"""Home page: open workspace layout, primary uploader, active document card, and 5 clickable tool cards."""
+"""Home page: open workspace layout, primary uploader, active document card, and 5 study tool cards."""
 
 import html
 import streamlit as st
 from ui import ALL_TOOLS, clear_document, handle_upload, load_sample_notes, render_page_header
+
+CARDS_PER_ROW = 3
+
+
+def _render_tool_card(tool: dict, doc_loaded: bool):
+    """One study tool card: icon + title, full wrapped description, and an Open button."""
+    with st.container(key=f"tool_card_{tool['name']}"):
+        st.markdown(f"**{tool['icon']} {tool['name']}**")
+        st.markdown(
+            f'<div class="tool-card-desc">{html.escape(tool["desc"])}</div>',
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            "Open",
+            icon=":material/arrow_forward:",
+            key=f"tool_open_{tool['name']}",
+            disabled=not doc_loaded,
+            help="Upload a document first" if not doc_loaded else f"Open {tool['name']}",
+            use_container_width=True,
+        ):
+            st.session_state["active_view"] = tool["name"]
+            st.rerun()
 
 
 def render(doc_loaded: bool):
@@ -15,7 +37,7 @@ def render(doc_loaded: bool):
 
     if not doc_loaded:
         uploaded_file = st.file_uploader(
-            "Upload study material (PDF, DOCX, TXT · max 25 MB)",
+            "Upload study material (PDF, DOCX, TXT \u00b7 max 25 MB)",
             type=["pdf", "docx", "txt"],
             key="primary_uploader",
         )
@@ -38,7 +60,7 @@ def render(doc_loaded: bool):
             f"""
             <div class="sf-card">
                 <div class="sf-card-title">{html.escape(st.session_state['file_name'])}</div>
-                <div class="sf-card-body">{len(st.session_state['pages'])} page(s) · {st.session_state['word_count']:,} words · Ready for study</div>
+                <div class="sf-card-body">{len(st.session_state['pages'])} page(s) \u00b7 {st.session_state['word_count']:,} words \u00b7 Ready for study</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -64,21 +86,14 @@ def render(doc_loaded: bool):
                 clear_document()
                 st.rerun()
 
-    # 5 Clickable Study Tool Cards (flex-wrapped 3-col desktop, 2-col tablet, 1-col mobile)
+    # 5 study tool cards: 3 on the first row, 2 on the second (columns stack on narrow screens)
     st.markdown('<div class="section-label">Study Tools</div>', unsafe_allow_html=True)
+    if not doc_loaded:
+        st.caption("Upload a document (or load the sample notes) to unlock the tools below.")
 
-    cols = st.columns(len(ALL_TOOLS))
-    for col, tool in zip(cols, ALL_TOOLS):
-        with col:
-            st.markdown('<span class="tool-card-anchor"></span>', unsafe_allow_html=True)
-            card_label = f"**{tool['name']}**\n\n{tool['desc']}"
-            if st.button(
-                card_label,
-                icon=tool["icon"],
-                key=f"tool_card_{tool['name']}",
-                disabled=not doc_loaded,
-                help="Upload a document first" if not doc_loaded else f"Open {tool['name']}",
-                use_container_width=True,
-            ):
-                st.session_state["active_view"] = tool["name"]
-                st.rerun()
+    for start in range(0, len(ALL_TOOLS), CARDS_PER_ROW):
+        row_tools = ALL_TOOLS[start : start + CARDS_PER_ROW]
+        cols = st.columns(CARDS_PER_ROW, gap="medium")
+        for col, tool in zip(cols, row_tools):
+            with col:
+                _render_tool_card(tool, doc_loaded)

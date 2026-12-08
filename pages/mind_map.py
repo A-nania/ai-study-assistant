@@ -44,6 +44,8 @@ def render(doc_hash: str, formatted_text: str):
             except Exception as err:
                 st.error(f"Mind map generation failed: {err}")
                 return
+            # Rerun so the "Reset View" button (rendered above) appears right away
+            st.rerun()
 
         cmap = st.session_state["concept_map"]
         color_map = {"core": "#578BFA", "method": "#22C55E", "application": "#F59E0B"}
@@ -72,7 +74,10 @@ def render(doc_hash: str, formatted_text: str):
             if e.source in valid_ids and e.target in valid_ids
         ]
 
-        st.caption("Blue: Core Concept · Green: Method · Orange: Application")
+        st.caption("Blue: Core Concept \u00b7 Green: Method \u00b7 Orange: Application")
+        # agraph() has no `key` argument, so Reset View nudges a harmless physics value.
+        # The changed config makes Streamlit rebuild the component with a fresh layout.
+        reset_nudge = (st.session_state["graph_reset_count"] % 2) * 0.001
         agraph(
             nodes=nodes,
             edges=edges,
@@ -83,6 +88,7 @@ def render(doc_hash: str, formatted_text: str):
                 physics=True,
                 hierarchical=False,
                 nodeHighlightBehavior=True,
+                timestep=0.5 + reset_nudge,
             ),
         )
 

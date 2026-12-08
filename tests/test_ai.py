@@ -1,5 +1,5 @@
 
-"""Tests for StudyForge AI generation helpers and output schemas."""
+"""Tests for StudyLab generation helpers, page retrieval, and output schemas."""
 
 import pytest
 from pydantic import ValidationError

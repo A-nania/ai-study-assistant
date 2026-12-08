@@ -35,4 +35,4 @@ def test_quote_verification_uses_the_cited_page():
 
 
 def test_txt_extraction_preserves_text():
-    assert extract_text_from_file("notes.txt", b"alpha\\nbeta") == [{"page": 1, "text": "alpha\\nbeta"}]
+    assert extract_text_from_file("notes.txt", bytes([97, 108, 112, 104, 97, 10, 98, 101, 116, 97])) == [{"page": 1, "text": "alpha" + chr(10) + "beta"}]

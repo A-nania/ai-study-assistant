@@ -1,5 +1,5 @@
 
-"""Summary & Audio page: study guide, verified citations, Markdown export, and MP3 recap."""
+"""StudyLab Summary & Audio page with page-verified citations and MP3 recap."""
 
 import html
 
@@ -273,6 +273,8 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                 ):
                     quote_html = (
                         f'<div class="sf-quote">'
+                        f'<span class="sf-verified-badge">'
+                        f'✓ Verified · Page {term.source_page}</span><br>'
                         f'"{html.escape(term.quote)}"'
                         f'</div>'
                     )
@@ -307,7 +309,11 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                         section.source_page,
                         pages,
                     ):
-                        st.caption(
-                            f'Verified excerpt (Page {section.source_page}): '
-                            f'"{section.quote}"'
+                        st.markdown(
+                            f'<div class="sf-quote">'
+                            f'<span class="sf-verified-badge">'
+                            f'✓ Verified · Page {section.source_page}</span><br>'
+                            f'"{html.escape(section.quote)}"'
+                            f'</div>',
+                            unsafe_allow_html=True,
                         )

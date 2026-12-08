@@ -127,7 +127,7 @@ def render(doc_hash: str, formatted_text: str):
     st.markdown("#### Concept network")
     st.caption(
         "Blue: Core concept  ·  Green: Method  ·  Orange: Application. "
-        "Hover over a connection to inspect its relationship."
+        "Relationship details are listed below the network."
     )
 
     reset_nudge = (

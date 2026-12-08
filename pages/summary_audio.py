@@ -213,7 +213,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
     if "audio_recap" in st.session_state:
         script, audio_bytes = st.session_state["audio_recap"]
 
-        with st.container(border=True):
+        with st.container():
             st.markdown("##### :material/headphones: Audio briefing")
             st.caption("Listen to the key ideas from your document.")
 

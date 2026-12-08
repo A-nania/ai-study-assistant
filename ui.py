@@ -732,8 +732,12 @@ def render_sidebar(doc_loaded: bool):
             type="primary",
             use_container_width=True,
         ):
+            if doc_loaded:
+                clear_document()
+                st.session_state["upload_widget_version"] = (
+                    int(st.session_state.get("upload_widget_version", 0)) + 1
+                )
             st.session_state["active_view"] = "Home"
-            st.session_state["focus_home_uploader"] = True
             st.rerun()
 
         if doc_loaded:

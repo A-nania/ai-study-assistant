@@ -6,6 +6,7 @@ import hashlib
 import streamlit as st
 
 from ai import grade_feynman_explanation, teach_back_chat_stream
+from core.errors import safe_user_message
 from ui import render_page_header
 
 
@@ -38,7 +39,7 @@ def _run_tutor_response(formatted_text: str) -> bool:
             "content": reply,
         })
 
-        st.session_state["chat_history"] = history
+        st.session_state["chat_history"] = history[-40:]
         st.session_state.pop("tutor_pending_prompt", None)
         st.session_state.pop("tutor_generation_error", None)
 
@@ -52,7 +53,7 @@ def _run_tutor_response(formatted_text: str) -> bool:
             "Your question is preserved. Retry when Gemini is available."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -195,6 +196,7 @@ def render(formatted_text: str, doc_hash: str):
 
             history = st.session_state["chat_history"]
 
+            history = history[-39:]
             history.append({
                 "role": "user",
                 "content": prompt,

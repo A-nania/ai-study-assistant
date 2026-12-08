@@ -204,7 +204,6 @@ def _render_active_spotlight() -> None:
 
 def _render_study_tool_pills(doc_loaded: bool) -> None:
     """Render the five study tools as one ordered row of compact icon pills."""
-    st.markdown('<div class="sf-tool-pill-row">', unsafe_allow_html=True)
     columns = st.columns(5, gap="small")
     for column, tool in zip(columns, STUDY_TOOL_PILLS):
         with column:
@@ -219,7 +218,6 @@ def _render_study_tool_pills(doc_loaded: bool) -> None:
             ):
                 st.session_state["active_view"] = tool["name"]
                 st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
 
 def render(doc_loaded: bool) -> None:

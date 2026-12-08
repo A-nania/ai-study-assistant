@@ -14,7 +14,8 @@ class KeyTerm(BaseModel):
     term: str
     definition: str
     quote: str = Field(
-        description="Exact short verbatim quote copied directly from source_page."
+        default="",
+        description="Optional exact short verbatim quote copied directly from source_page; use an empty string when uncertain.",
     )
     source_page: int = Field(ge=1)
 
@@ -23,7 +24,8 @@ class SectionTakeaway(BaseModel):
     section_title: str
     takeaways: list[str]
     quote: str = Field(
-        description="Exact short verbatim quote copied directly from source_page."
+        default="",
+        description="Optional exact short verbatim quote copied directly from source_page; use an empty string when uncertain.",
     )
     source_page: int = Field(ge=1)
 

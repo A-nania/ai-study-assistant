@@ -296,3 +296,64 @@ def test_safe_user_message_keeps_expected_application_guidance():
     message = safe_user_message(ai.AIServiceError("Please retry the request."))
 
     assert message == "Please retry the request."
+
+
+
+def test_parse_json_with_intro_and_trailing_text():
+    response = 'Here is the result:\n{"title": "Networks", "sections": []}\nHope this helps.'
+    result = _parse_json_response(response)
+
+    assert result["title"] == "Networks"
+
+
+def test_parse_json_with_fence_and_surrounding_text():
+    response = 'Result:\n```json\n{"title": "Databases", "sections": []}\n```'
+    result = _parse_json_response(response)
+
+    assert result["title"] == "Databases"
+
+
+def test_document_summary_allows_missing_optional_quotes():
+    summary = DocumentSummary(
+        title="Introduction to Python",
+        tldr="Python is a programming language. It is widely used. It is beginner-friendly.",
+        key_terms=[{
+            "term": "Variable",
+            "definition": "A named storage location.",
+            "source_page": 1,
+        }],
+        sections=[{
+            "section_title": "Basics",
+            "takeaways": ["Variables hold values."],
+            "source_page": 1,
+        }],
+    )
+
+    assert summary.key_terms[0].quote == ""
+    assert summary.sections[0].quote == ""
+
+
+
+def test_generate_structured_retries_invalid_json(monkeypatch):
+    responses = iter([
+        '{"title": "broken"',
+        '{"title": "Python", "tldr": "Python is useful. It is readable. It is widely used.", "key_terms": [], "sections": []}',
+    ])
+    calls = []
+
+    def fake_generate_text(client, prompt, *, json_mode=False):
+        calls.append(prompt)
+        assert json_mode is True
+        return next(responses)
+
+    monkeypatch.setattr(ai, "_generate_text", fake_generate_text)
+
+    result = ai._generate_structured(
+        object(),
+        "Create a summary.",
+        DocumentSummary,
+    )
+
+    assert result.title == "Python"
+    assert len(calls) == 2
+    assert "previous response could not be parsed" in calls[1]

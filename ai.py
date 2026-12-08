@@ -411,12 +411,12 @@ def verify_quote_in_page(
 
 _RETRIEVAL_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_+-]{1,}", re.IGNORECASE)
 _RETRIEVAL_STOPWORDS = {
-    "about", "after", "again", "also", "among", "because", "before",
-    "being", "between", "both", "could", "does", "from", "have", "into",
-    "more", "most", "other", "over", "same", "some", "such", "than",
-    "that", "their", "them", "then", "there", "these", "they", "this",
-    "those", "through", "under", "using", "very", "what", "when",
-    "where", "which", "while", "with", "would", "your",
+    "about", "after", "again", "also", "among", "and", "because", "before",
+    "being", "between", "both", "can", "could", "does", "explain", "for",
+    "from", "have", "how", "into", "more", "most", "other", "over", "same",
+    "some", "such", "than", "that", "their", "them", "then", "there",
+    "these", "they", "this", "those", "through", "under", "using", "very",
+    "what", "when", "where", "which", "while", "why", "with", "would", "your",
 }
 
 

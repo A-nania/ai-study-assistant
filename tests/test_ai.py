@@ -331,3 +331,29 @@ def test_document_summary_allows_missing_optional_quotes():
 
     assert summary.key_terms[0].quote == ""
     assert summary.sections[0].quote == ""
+
+
+
+def test_generate_structured_retries_invalid_json(monkeypatch):
+    responses = iter([
+        '{"title": "broken"',
+        '{"title": "Python", "tldr": "Python is useful. It is readable. It is widely used.", "key_terms": [], "sections": []}',
+    ])
+    calls = []
+
+    def fake_generate_text(client, prompt, *, json_mode=False):
+        calls.append(prompt)
+        assert json_mode is True
+        return next(responses)
+
+    monkeypatch.setattr(ai, "_generate_text", fake_generate_text)
+
+    result = ai._generate_structured(
+        object(),
+        "Create a summary.",
+        DocumentSummary,
+    )
+
+    assert result.title == "Python"
+    assert len(calls) == 2
+    assert "previous response could not be parsed" in calls[1]

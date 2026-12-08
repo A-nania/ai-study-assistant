@@ -1,19 +1,36 @@
+
 """
 ai.py
 -----
-All Gemini AI calls, map-reduce chunking, quote verification, quiz validation,
-and MP3 audio recap generation.
+Centralized Gemini integration for StudyForge AI.
+
+Responsibilities:
+- Gemini client creation and API configuration
+- Retry handling for temporary API failures
+- Safe JSON parsing and Pydantic validation
+- Long-document chunking and session-level context caching
+- Page citation verification
+- Study feature generation
+- Audio recap generation
 """
 
+from __future__ import annotations
+
+import hashlib
 import io
-import os
+import json
+import random
 import re
+import time
+from typing import TypeVar
+
 import streamlit as st
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from gtts import gTTS
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
+
+from config import get_api_key, settings
 from schemas import (
     DocumentSummary,
     ConceptMap,
@@ -23,213 +40,719 @@ from schemas import (
     NotesDiffReport,
 )
 
-load_dotenv()
 
-MODEL_ID = "gemini-3.5-flash-lite"
-CHUNK_CHAR_LIMIT = 24000
+MODEL_ID = settings.model_id
+CHUNK_CHAR_LIMIT = settings.chunk_char_limit
+MAX_RETRIES = settings.max_retries
+
+T = TypeVar("T", bound=BaseModel)
 
 
-def get_api_key() -> str:
-    """
-    Loads GEMINI_API_KEY from environment variables (.env) or st.secrets (Streamlit Cloud).
-    Never hardcodes any secret key.
-    """
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        try:
-            api_key = st.secrets.get("GEMINI_API_KEY")
-        except Exception:
-            api_key = None
-
-    if not api_key:
-        raise RuntimeError(
-            "GEMINI_API_KEY is missing. Add it to .env (local) or Streamlit Secrets (cloud)."
-        )
-    return api_key
-
+# ---------------------------------------------------------
+# Gemini client and reliability
+# ---------------------------------------------------------
 
 def get_client() -> genai.Client:
-    """Returns an authenticated Gemini client."""
+    """Create an authenticated Gemini client."""
     return genai.Client(api_key=get_api_key())
 
 
-def chunk_pages(pages: list[dict], max_chars: int = CHUNK_CHAR_LIMIT) -> list[str]:
-    """Splits long documents into page-marked chunks under max_chars."""
-    chunks = []
-    current_chunk = []
-    current_len = 0
+def _is_retryable_error(error: Exception) -> bool:
+    """Identify temporary API failures that are safe to retry."""
 
-    for p in pages:
-        block = f"[Page {p['page']}]\n{p['text']}"
-        if current_chunk and current_len + len(block) > max_chars:
-            chunks.append("\n\n".join(current_chunk))
-            current_chunk = [block]
-            current_len = len(block)
-        else:
-            current_chunk.append(block)
-            current_len += len(block)
+    message = str(error).lower()
 
-    if current_chunk:
-        chunks.append("\n\n".join(current_chunk))
+    retryable_terms = (
+        "503",
+        "500",
+        "502",
+        "504",
+        "429",
+        "unavailable",
+        "resource exhausted",
+        "rate limit",
+        "deadline exceeded",
+        "timed out",
+        "timeout",
+        "temporarily",
+        "connection reset",
+        "connection error",
+    )
+
+    return any(term in message for term in retryable_terms)
+
+
+def _retry_delay(attempt: int) -> float:
+    """Exponential backoff with a small random delay."""
+
+    base_delay = min(2 ** attempt, 8)
+    jitter = random.uniform(0.2, 0.7)
+
+    return base_delay + jitter
+
+
+def _show_retry_feedback(
+    attempt: int,
+    delay: float,
+    operation: str,
+) -> None:
+    """Show a visible retry notice when running inside Streamlit."""
+
+    message = (
+        f"Gemini is temporarily busy while {operation}. "
+        f"Retrying in {delay:.1f} seconds "
+        f"(attempt {attempt + 2} of {MAX_RETRIES})..."
+    )
+
+    try:
+        st.warning(message, icon="⚠️")
+    except Exception:
+        # Generation functions are also used by tests and command-line checks.
+        pass
+
+
+def _generate_text(
+    client: genai.Client,
+    prompt: str,
+    *,
+    json_mode: bool = False,
+) -> str:
+    """
+    Generate text with bounded retries.
+
+    JSON mode requests JSON output without passing a Pydantic
+    response_schema to Gemini.
+    """
+
+    config = None
+
+    if json_mode:
+        config = types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.2,
+        )
+
+    last_error = None
+
+    for attempt in range(MAX_RETRIES):
+        try:
+            response = client.models.generate_content(
+                model=MODEL_ID,
+                contents=prompt,
+                config=config,
+            )
+
+            text = response.text
+
+            if not text or not text.strip():
+                raise ValueError("Gemini returned an empty response.")
+
+            return text.strip()
+
+        except Exception as error:
+            last_error = error
+
+            if not _is_retryable_error(error):
+                raise
+
+            if attempt == MAX_RETRIES - 1:
+                break
+
+            delay = _retry_delay(attempt)
+
+            _show_retry_feedback(
+                attempt,
+                delay,
+                "generating your study content",
+            )
+
+            time.sleep(delay)
+
+    raise RuntimeError(
+        f"Gemini request failed after {MAX_RETRIES} attempts: {last_error}"
+    ) from last_error
+
+
+def _parse_json_response(raw_text: str) -> dict:
+    """Parse JSON while tolerating Markdown code fences."""
+
+    cleaned = raw_text.strip()
+
+    if cleaned.startswith("```"):
+        cleaned = re.sub(
+            r"^```(?:json)?\s*",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+
+    try:
+        result = json.loads(cleaned)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            "Gemini returned invalid JSON. Please try generating again."
+        ) from error
+
+    if not isinstance(result, dict):
+        raise ValueError("Gemini returned an unexpected JSON structure.")
+
+    return result
+
+
+def _generate_structured(
+    client: genai.Client,
+    prompt: str,
+    schema: type[T],
+) -> T:
+    """Generate JSON and validate it against a Pydantic model."""
+
+    raw_text = _generate_text(
+        client,
+        prompt,
+        json_mode=True,
+    )
+
+    data = _parse_json_response(raw_text)
+
+    try:
+        return schema.model_validate(data)
+    except ValidationError as error:
+        raise ValueError(
+            f"Gemini returned data that failed validation: {error}"
+        ) from error
+
+
+# ---------------------------------------------------------
+# Document chunking and context preparation
+# ---------------------------------------------------------
+
+def chunk_pages(
+    pages: list[dict],
+    max_chars: int = CHUNK_CHAR_LIMIT,
+) -> list[str]:
+    """
+    Split documents into page-marked chunks.
+
+    Individual oversized pages are split without dropping text.
+    """
+
+    if max_chars < 100:
+        raise ValueError("Chunk size must be at least 100 characters.")
+
+    chunks: list[str] = []
+    current_parts: list[str] = []
+    current_length = 0
+
+    for page in pages:
+        page_number = page["page"]
+        page_text = str(page["text"]).strip()
+
+        if not page_text:
+            continue
+
+        marker = f"[Page {page_number}]\n"
+        available = max_chars - len(marker)
+
+        if available <= 0:
+            raise ValueError("Chunk size is too small for page markers.")
+
+        segments = [
+            page_text[index:index + available]
+            for index in range(0, len(page_text), available)
+        ]
+
+        for segment_index, segment in enumerate(segments, start=1):
+            if len(segments) > 1:
+                block = (
+                    f"[Page {page_number}, Part {segment_index}]\n"
+                    f"{segment}"
+                )
+            else:
+                block = f"{marker}{segment}"
+
+            if current_parts and current_length + len(block) + 2 > max_chars:
+                chunks.append("\n\n".join(current_parts))
+                current_parts = []
+                current_length = 0
+
+            current_parts.append(block)
+            current_length += len(block) + 2
+
+    if current_parts:
+        chunks.append("\n\n".join(current_parts))
+
     return chunks
 
 
-def verify_quote_in_page(quote: str, page_num: int, pages: list[dict]) -> bool:
-    """Checks that an AI-provided quote actually exists on the cited page."""
-    if not quote or len(quote.strip()) < 8:
-        return False
-    page_text = next((p["text"] for p in pages if p["page"] == page_num), "")
-    if not page_text:
-        return False
-    norm_quote = re.sub(r"\s+", " ", quote.strip().lower())
-    norm_page = re.sub(r"\s+", " ", page_text.lower())
-    return norm_quote in norm_page
+def _get_context_cache() -> dict:
+    """
+    Get a cache belonging to the current Streamlit session.
+
+    This prevents one user's document context from being shared
+    with another user's session.
+    """
+
+    if "_studyforge_context_cache" not in st.session_state:
+        st.session_state["_studyforge_context_cache"] = {}
+
+    return st.session_state["_studyforge_context_cache"]
 
 
-def generate_summary(
-    formatted_text: str, pages: list[dict] | None = None
-) -> DocumentSummary:
-    """Generates a page-cited DocumentSummary using map-reduce for long files."""
-    client = get_client()
-    source_for_reduce = formatted_text
+def _prepare_long_context(
+    client: genai.Client,
+    formatted_text: str,
+    pages: list[dict] | None = None,
+) -> str:
+    """
+    Prepare long documents for Gemini.
 
-    if pages and len(formatted_text) > CHUNK_CHAR_LIMIT:
-        chunks = chunk_pages(pages, max_chars=CHUNK_CHAR_LIMIT)
-        chunk_notes = []
-        for idx, chunk in enumerate(chunks, start=1):
-            map_prompt = f"""
-Summarize section {idx} of {len(chunks)} from a larger document.
-Keep all key terms, definitions, formulas, and short verbatim quotes, and preserve exact [Page X] markers.
+    Short documents pass through unchanged.
 
-Section:
+    Long documents are processed in sections. Their condensed
+    context is cached for reuse by other study features.
+    """
+
+    if len(formatted_text) <= CHUNK_CHAR_LIMIT:
+        return formatted_text
+
+    cache_key = hashlib.sha256(
+        f"{MODEL_ID}:{CHUNK_CHAR_LIMIT}:{formatted_text}".encode("utf-8")
+    ).hexdigest()
+
+    try:
+        cache = _get_context_cache()
+
+        if cache_key in cache:
+            return cache[cache_key]
+    except Exception:
+        cache = None
+
+    if pages:
+        chunks = chunk_pages(pages)
+    else:
+        chunks = [
+            formatted_text[index:index + CHUNK_CHAR_LIMIT]
+            for index in range(0, len(formatted_text), CHUNK_CHAR_LIMIT)
+        ]
+
+    notes: list[str] = []
+
+    for index, chunk in enumerate(chunks, start=1):
+        prompt = f"""
+You are preparing detailed study notes from one section of a larger document.
+
+Section {index} of {len(chunks)}.
+
+Preserve:
+- Important concepts and definitions
+- Formulas, procedures, and examples
+- Important distinctions and explanations
+- Exact page markers such as [Page 4]
+- Short verbatim source quotations when useful
+
+Rules:
+- Do not invent information.
+- Do not remove or change page numbers.
+- Keep enough detail for later teaching, quizzes, and explanations.
+- Do not reduce complex ideas to vague one-line summaries.
+- Use clear headings where helpful.
+
+SOURCE:
 {chunk}
 """
-            map_resp = client.models.generate_content(model=MODEL_ID, contents=map_prompt)
-            chunk_notes.append(map_resp.text.strip())
-        source_for_reduce = "\n\n".join(chunk_notes)
+
+        notes.append(_generate_text(client, prompt))
+
+    prepared_context = "\n\n".join(notes)
+
+    if cache is not None:
+        # Keep the cache small to avoid unnecessary session memory use.
+        if len(cache) >= 3:
+            oldest_key = next(iter(cache))
+            cache.pop(oldest_key, None)
+
+        cache[cache_key] = prepared_context
+
+    return prepared_context
+
+
+def verify_quote_in_page(
+    quote: str,
+    page_num: int,
+    pages: list[dict],
+) -> bool:
+    """Check whether an AI-provided quotation exists on its cited page."""
+
+    if not quote or len(quote.strip()) < 8:
+        return False
+
+    page_text = next(
+        (page["text"] for page in pages if page["page"] == page_num),
+        "",
+    )
+
+    if not page_text:
+        return False
+
+    normalize = lambda value: re.sub(
+        r"\s+", " ", value.strip().lower()
+    )
+
+    return normalize(quote) in normalize(page_text)
+
+
+# ---------------------------------------------------------
+# Summary
+# ---------------------------------------------------------
+
+def generate_summary(
+    formatted_text: str,
+    pages: list[dict] | None = None,
+) -> DocumentSummary:
+    """Generate a structured, page-cited study guide."""
+
+    client = get_client()
+
+    source = _prepare_long_context(
+        client,
+        formatted_text,
+        pages,
+    )
 
     prompt = f"""
 You are an expert academic study assistant.
-Analyze the following document and produce a structured, accurate study guide.
-Rules:
-- Ground every claim strictly in the provided text.
-- Attach the exact integer source_page from the [Page X] markers.
-- For every key term and section, include a short verbatim quote (5-15 words) copied directly from that page.
-- Keep definitions and takeaways clear, concise, and student-friendly.
 
-Document:
-{source_for_reduce}
+Create an accurate, structured study guide from the source.
+
+Requirements:
+- Ground every claim strictly in the source.
+- Include the document title.
+- Write a clear three-sentence overview.
+- Extract important terms and definitions.
+- Include section titles and useful takeaways.
+- Attach the exact integer source_page for every key term and section.
+- Include short verbatim quotations copied from the cited page.
+- Never invent page numbers or quotations.
+
+Return JSON matching this structure:
+
+{{
+  "title": "Document title",
+  "tldr": "Three-sentence overview",
+  "key_terms": [
+    {{
+      "term": "Term",
+      "definition": "Definition",
+      "quote": "Exact source quotation",
+      "source_page": 1
+    }}
+  ],
+  "sections": [
+    {{
+      "section_title": "Section title",
+      "takeaways": ["Takeaway"],
+      "quote": "Exact source quotation",
+      "source_page": 1
+    }}
+  ]
+}}
+
+SOURCE:
+{source}
 """
-    response = client.models.generate_content(
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=DocumentSummary,
-        ),
-    )
-    return DocumentSummary.model_validate_json(response.text)
 
+    return _generate_structured(client, prompt, DocumentSummary)
+
+
+# ---------------------------------------------------------
+# Concept mind map
+# ---------------------------------------------------------
 
 def generate_concept_map(formatted_text: str) -> ConceptMap:
-    """Extracts 10-15 concepts and their relationships for visualization."""
+    """Generate concepts and their relationships."""
+
     client = get_client()
+    source = _prepare_long_context(client, formatted_text)
+
     prompt = f"""
-Extract the 10 to 15 most important concepts from this document and how they connect.
+Extract 10 to 15 important concepts and their relationships.
+
 Rules:
-- Every edge's source and target MUST exactly match a node id from your nodes list.
-- Keep labels short (1-4 words) so the graph stays readable.
+- Every node must have a unique ID.
+- Use short snake_case IDs.
+- Keep labels between one and four words.
+- Every edge source and target must match an existing node ID.
+- Use only relationships supported by the source.
+- Use groups: core, method, or application.
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+Return JSON in this structure:
+
+{{
+  "nodes": [
+    {{
+      "id": "concept_id",
+      "label": "Concept",
+      "group": "core"
+    }}
+  ],
+  "edges": [
+    {{
+      "source": "concept_id",
+      "target": "another_id",
+      "relation": "uses"
+    }}
+  ]
+}}
+
+SOURCE:
+{source}
 """
-    response = client.models.generate_content(
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=ConceptMap,
-        ),
-    )
-    return ConceptMap.model_validate_json(response.text)
 
+    result = _generate_structured(client, prompt, ConceptMap)
+
+    node_ids = {node.id for node in result.nodes}
+
+    if len(node_ids) != len(result.nodes):
+        raise ValueError("Mind map contains duplicate node IDs.")
+
+    for edge in result.edges:
+        if edge.source not in node_ids or edge.target not in node_ids:
+            raise ValueError("Mind map contains an invalid relationship.")
+
+    return result
+
+
+# ---------------------------------------------------------
+# Socratic tutor
+# ---------------------------------------------------------
 
 def _build_tutor_prompt(
-    formatted_text: str, chat_history: list[dict], user_message: str
+    formatted_text: str,
+    chat_history: list[dict],
+    user_message: str,
 ) -> str:
-    """Builds the grounded Socratic tutor prompt from recent conversation history."""
+    """Build a detailed Socratic tutor prompt."""
+
     history_text = "\n".join(
-        f"{m['role'].upper()}: {m['content']}" for m in chat_history[-8:]
+        f"{message['role'].upper()}: {message['content']}"
+        for message in chat_history[-8:]
     )
+
     return f"""
-You are a Socratic AI tutor teaching strictly from the uploaded document below.
-Rules:
-1. Only use facts from the document. If something is not covered, say: "That isn't covered in your uploaded document."
-2. Always cite page numbers like [Page 3] when explaining a concept.
-3. Teach one clear idea at a time (keep responses concise, 3-5 sentences) and end with ONE short check-in question to make sure the student understands before moving on.
+You are an excellent university-level tutor.
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+Your job is to help the student genuinely understand the uploaded
+study material, not simply give short answers.
 
-Recent Conversation:
+SOURCE RULES:
+1. Teach strictly from the uploaded source.
+2. Do not introduce facts that contradict or go beyond the source.
+3. If something is not covered, say:
+   "That isn't covered in your uploaded document."
+4. Cite relevant page numbers using [Page X].
+5. Never invent page references.
+
+TEACHING RULES:
+1. Explain ideas in clear, natural language.
+2. Give enough detail for a university student to understand the concept.
+3. Do not make explanations unnecessarily short.
+4. For a difficult concept, break it into smaller steps.
+5. Use a concrete example whenever it helps understanding.
+6. Use an analogy when it genuinely makes the concept easier to understand.
+7. Explain why something works, not only what it is.
+8. Distinguish similar concepts when the student could confuse them.
+9. If the student is wrong, correct the misunderstanding respectfully
+   and explain the correct reasoning.
+10. If the student answers a previous question correctly, acknowledge
+    what was correct and then move to the next level.
+
+RESPONSE STRUCTURE:
+When explaining a new or difficult concept, use this structure where useful:
+
+- **Core idea:** What the concept means.
+- **Detailed explanation:** How it works, step by step.
+- **Example:** A practical or source-based example.
+- **Remember:** The most important point to retain.
+
+Do not force every heading into simple answers. Adapt the explanation
+to the student's actual question.
+
+SOCRATIC BEHAVIOR:
+- Teach one main idea at a time.
+- Do not immediately reveal every answer when the student is practicing.
+- Ask questions that test understanding and reasoning.
+- End with ONE useful check-in question.
+- Avoid repeating the same question.
+- Keep the conversation connected to the student's previous answers.
+
+Aim for roughly 6-10 sentences for a normal concept explanation.
+Use more when a difficult topic genuinely needs it.
+Use fewer when the student asks a simple factual question.
+
+SOURCE:
+{formatted_text}
+
+RECENT CONVERSATION:
 {history_text}
 
-STUDENT: {user_message}
+STUDENT:
+{user_message}
+
 TUTOR:
 """
 
 
 def teach_back_chat_stream(
-    formatted_text: str, chat_history: list[dict], user_message: str
+    formatted_text: str,
+    chat_history: list[dict],
+    user_message: str,
 ):
-    """Yields text chunks as Gemini streams the Socratic tutor's response."""
-    client = get_client()
-    prompt = _build_tutor_prompt(formatted_text, chat_history, user_message)
-    for chunk in client.models.generate_content_stream(model=MODEL_ID, contents=prompt):
-        if chunk.text:
-            yield chunk.text
+    """Stream a detailed Socratic tutor response from Gemini."""
 
+    client = get_client()
+
+    source = _prepare_long_context(client, formatted_text)
+
+    prompt = _build_tutor_prompt(
+        source,
+        chat_history,
+        user_message,
+    )
+
+    for attempt in range(MAX_RETRIES):
+        received_content = False
+
+        try:
+            stream = client.models.generate_content_stream(
+                model=MODEL_ID,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.5,
+                ),
+            )
+
+            for chunk in stream:
+                if chunk.text:
+                    received_content = True
+                    yield chunk.text
+
+            return
+
+        except Exception as error:
+            # Never retry after displaying partial content.
+            # Doing so could duplicate the tutor's answer.
+            if received_content or not _is_retryable_error(error):
+                raise
+
+            if attempt == MAX_RETRIES - 1:
+                raise RuntimeError(
+                    f"Tutor request failed after {MAX_RETRIES} attempts: {error}"
+                ) from error
+
+            delay = _retry_delay(attempt)
+
+            _show_retry_feedback(
+                attempt,
+                delay,
+                "connecting to the tutor",
+            )
+
+            time.sleep(delay)
+
+
+# ---------------------------------------------------------
+# Feynman teach-back evaluation
+# ---------------------------------------------------------
 
 def grade_feynman_explanation(
-    formatted_text: str, topic: str, user_explanation: str
+    formatted_text: str,
+    topic: str,
+    user_explanation: str,
 ) -> FeynmanGrade:
-    """Evaluates a student's own-words explanation against the document."""
+    """Evaluate a student's own-words explanation against the source."""
+
     client = get_client()
+    source = _prepare_long_context(client, formatted_text)
+
     prompt = f"""
-You are evaluating a student's Feynman-style explanation of a topic from the document below.
-Topic: {topic}
-Student's explanation: {user_explanation}
+You are a strict but constructive university-level examiner.
 
-Compare the student's explanation strictly against the document.
+Evaluate the student's explanation of the selected topic.
+
+TOPIC:
+{topic}
+
+STUDENT EXPLANATION:
+{user_explanation}
+
+Compare it strictly against the uploaded source.
+
+Requirements:
 - Give an honest score from 1 to 10.
-- List what they got right.
-- List any missing nuances or inaccuracies.
-- Include the exact integer source_pages from [Page X] markers.
-- End with one helpful follow_up_question.
+- Reward accurate understanding, not memorized wording.
+- List what the student got right.
+- Identify missing details and inaccuracies.
+- Explain important gaps clearly.
+- Include exact integer source_pages.
+- Do not reward unsupported claims.
+- Do not penalize the student for using different wording
+  when the underlying meaning is correct.
+- End with one useful follow_up_question.
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+Return JSON:
+
+{{
+  "score": 7,
+  "what_you_got_right": ["Correct idea"],
+  "missing_or_inaccurate": ["Missing detail"],
+  "source_pages": [1],
+  "follow_up_question": "Question"
+}}
+
+SOURCE:
+{source}
 """
-    response = client.models.generate_content(
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=FeynmanGrade,
-        ),
-    )
-    return FeynmanGrade.model_validate_json(response.text)
+
+    result = _generate_structured(client, prompt, FeynmanGrade)
+
+    if not 1 <= result.score <= 10:
+        raise ValueError("Feynman score must be between 1 and 10.")
+
+    return result
 
 
-def _validate_quiz(quiz: QuizSet) -> None:
-    """Validates that every question has 4 options and a valid correct_index."""
+# ---------------------------------------------------------
+# Quiz
+# ---------------------------------------------------------
+
+def _validate_quiz(
+    quiz: QuizSet,
+    expected_questions: int | None = None,
+) -> None:
+    """Validate quiz structure and answer indexes."""
+
     if not quiz.questions:
-        raise ValueError("Quiz returned 0 questions.")
-    for q in quiz.questions:
-        if len(q.options) != 4:
-            raise ValueError(f"Question '{q.question[:30]}...' did not have 4 options.")
-        if not (0 <= q.correct_index <= 3):
-            raise ValueError(f"Invalid correct_index {q.correct_index}; must be 0-3.")
+        raise ValueError("Quiz returned zero questions.")
+
+    if expected_questions is not None:
+        if len(quiz.questions) != expected_questions:
+            raise ValueError(
+                f"Expected {expected_questions} questions, "
+                f"but received {len(quiz.questions)}."
+            )
+
+    for question in quiz.questions:
+        if len(question.options) != 4:
+            raise ValueError(
+                f"Question '{question.question[:30]}...' "
+                "must have exactly four options."
+            )
+
+        if not 0 <= question.correct_index <= 3:
+            raise ValueError(
+                f"Invalid correct_index: {question.correct_index}."
+            )
 
 
 def generate_quiz(
@@ -238,120 +761,275 @@ def generate_quiz(
     difficulty: str = "Medium",
     focus_topics: list[str] | None = None,
 ) -> QuizSet:
-    """Generates a structured QuizSet, validates it, and retries once on failure."""
+    """Generate and validate a multiple-choice quiz."""
+
+    if not 1 <= num_questions <= 20:
+        raise ValueError("Question count must be between 1 and 20.")
+
     client = get_client()
+    source = _prepare_long_context(client, formatted_text)
+
     focus_note = (
-        f"Prioritize questions on these weak topics: {', '.join(focus_topics)}."
+        f"Prioritize these weak topics: {', '.join(focus_topics)}."
         if focus_topics
-        else "Cover the most important concepts across the document."
+        else "Cover the most important concepts across the source."
     )
-    base_prompt = f"""
-Create a {difficulty}-difficulty multiple-choice quiz with exactly {num_questions} questions from the document below.
+
+    prompt = f"""
+Create exactly {num_questions} multiple-choice questions.
+
+Difficulty: {difficulty}
+
 Rules:
 - {focus_note}
-- Every question MUST have exactly 4 options and a valid correct_index (0, 1, 2, or 3).
-- Ground every question and explanation strictly in the document and include the exact integer source_page.
+- Every question must have exactly four options.
+- correct_index must be 0, 1, 2, or 3.
+- Include a short explanation.
+- Include the topic and exact integer source_page.
+- Questions and answers must be grounded in the source.
+- Avoid ambiguous questions.
+- Include a mixture of recall, understanding, and application questions.
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+Return JSON:
+
+{{
+  "questions": [
+    {{
+      "question": "Question text",
+      "options": ["A", "B", "C", "D"],
+      "correct_index": 0,
+      "explanation": "Explanation",
+      "topic": "Topic",
+      "source_page": 1
+    }}
+  ]
+}}
+
+SOURCE:
+{source}
 """
-    last_error = None
-    for attempt in range(2):
-        prompt = base_prompt
-        if attempt == 1 and last_error:
-            prompt += f"\nPrevious attempt failed validation ({last_error}). Strictly follow the JSON schema with 4 options and correct_index 0-3."
 
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=QuizSet,
-            ),
-        )
-        try:
-            quiz = QuizSet.model_validate_json(response.text)
-            _validate_quiz(quiz)
-            return quiz
-        except (ValidationError, ValueError) as err:
-            last_error = err
+    quiz = _generate_structured(client, prompt, QuizSet)
+    _validate_quiz(quiz, expected_questions=num_questions)
 
-    raise ValueError(f"Could not generate a valid quiz after retrying: {last_error}")
+    return quiz
 
 
-def generate_flashcards(formatted_text: str, weak_topics: list[str]) -> FlashcardSet:
-    """Generates 6 targeted flashcards focusing on the student's weak topics."""
-    client = get_client()
+# ---------------------------------------------------------
+# Flashcards
+# ---------------------------------------------------------
+
+def _build_flashcard_prompt(
+    source: str,
+    weak_topics: list[str],
+) -> str:
+    """Build a focused flashcard generation prompt."""
+
     topic_note = (
-        f"Focus especially on these weak topics: {', '.join(weak_topics)}."
+        f"Focus on these weak topics: {', '.join(weak_topics)}."
         if weak_topics
-        else "Cover the core concepts and definitions in the document."
+        else "Cover core concepts and definitions."
     )
-    prompt = f"""
-Create 6 high-yield study flashcards from the document below.
+
+    return f"""
+Create exactly six high-quality study flashcards.
+
+{topic_note}
+
 Rules:
-- {topic_note}
-- Keep each front and back concise and include the exact integer source_page.
+- Test understanding and recall, not just recognition.
+- Use clear questions on the front.
+- Give useful, accurate explanations on the back.
+- Keep each front focused on one concept.
+- Avoid duplicate cards.
+- Include exact integer source_page.
+- Ground every card in the source.
+- Make the cards useful for university exam preparation.
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+Return JSON:
+
+{{
+  "cards": [
+    {{
+      "front": "Question or concept",
+      "back": "Clear answer",
+      "source_page": 1
+    }}
+  ]
+}}
+
+SOURCE:
+{source}
 """
-    response = client.models.generate_content(
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=FlashcardSet,
-        ),
-    )
-    return FlashcardSet.model_validate_json(response.text)
 
+
+def generate_flashcards(
+    formatted_text: str,
+    weak_topics: list[str],
+) -> FlashcardSet:
+    """Generate six targeted study flashcards with a fallback."""
+
+    client = get_client()
+    source = _prepare_long_context(client, formatted_text)
+
+    prompt = _build_flashcard_prompt(source, weak_topics)
+
+    try:
+        result = _generate_structured(
+            client,
+            prompt,
+            FlashcardSet,
+        )
+
+        if len(result.cards) != 6:
+            raise ValueError(
+                f"Expected six flashcards, received {len(result.cards)}."
+            )
+
+        return result
+
+    except Exception as first_error:
+        # Only attempt a smaller fallback for temporary API problems
+        # or output-format failures. Configuration errors should surface.
+        should_fallback = (
+            _is_retryable_error(first_error)
+            or isinstance(first_error, ValueError)
+        )
+
+        if not should_fallback:
+            raise
+
+        # Reduce prompt size to give Gemini a lighter request.
+        compact_source = source[:10000]
+
+        fallback_prompt = _build_flashcard_prompt(
+            compact_source,
+            weak_topics,
+        )
+
+        try:
+            result = _generate_structured(
+                client,
+                fallback_prompt,
+                FlashcardSet,
+            )
+
+            if len(result.cards) != 6:
+                raise ValueError(
+                    f"Expected six flashcards, received {len(result.cards)}."
+                )
+
+            return result
+
+        except Exception as fallback_error:
+            raise RuntimeError(
+                "Flashcard generation failed. Gemini could not complete "
+                "the normal or reduced-size request. Please wait briefly "
+                "and try again. "
+                f"Details: {fallback_error}"
+            ) from fallback_error
+
+
+# ---------------------------------------------------------
+# Notes versus textbook
+# ---------------------------------------------------------
 
 def compare_notes_to_textbook(
-    textbook_text: str, student_notes: str
+    textbook_text: str,
+    student_notes: str,
 ) -> NotesDiffReport:
-    """Audits student notes against official material for gaps and misconceptions."""
+    """Compare student notes against official study material."""
+
     client = get_client()
+    source = _prepare_long_context(client, textbook_text)
+
     prompt = f"""
-Compare the student's personal notes against the official textbook/lecture material below.
-Rules:
-- Estimate coverage_percent (0-100) honestly.
-- List concepts that are well_covered in the student's notes.
-- List important missing_concepts from the textbook that the student skipped, citing exact source_page.
-- List any factual misconceptions or inaccuracies in the student's notes, with the textbook correction and exact source_page.
+Compare the student's notes against the official source.
 
-Official Material:
-{textbook_text[:CHUNK_CHAR_LIMIT]}
+Requirements:
+- Estimate coverage_percent honestly from 0 to 100.
+- List concepts well covered in the notes.
+- Identify important missing concepts.
+- Identify factual misconceptions.
+- Give corrections grounded in the official source.
+- Include exact integer source_page for every missing concept
+  and misconception.
+- Do not invent information.
 
-Student's Personal Notes:
+Return JSON:
+
+{{
+  "coverage_percent": 75,
+  "well_covered": ["Concept"],
+  "missing_concepts": [
+    {{
+      "concept": "Concept",
+      "issue": "What is missing",
+      "correction": "Correct explanation",
+      "source_page": 1
+    }}
+  ],
+  "misconceptions": [
+    {{
+      "concept": "Concept",
+      "issue": "Incorrect explanation",
+      "correction": "Correct explanation",
+      "source_page": 1
+    }}
+  ]
+}}
+
+OFFICIAL SOURCE:
+{source}
+
+STUDENT NOTES:
 {student_notes[:12000]}
 """
-    response = client.models.generate_content(
-        model=MODEL_ID,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=NotesDiffReport,
-        ),
-    )
-    return NotesDiffReport.model_validate_json(response.text)
+
+    result = _generate_structured(client, prompt, NotesDiffReport)
+
+    if not 0 <= result.coverage_percent <= 100:
+        raise ValueError("Coverage percentage must be between 0 and 100.")
+
+    return result
 
 
-def generate_audio_recap(formatted_text: str) -> tuple[str, bytes]:
-    """Writes a 60-second spoken script and synthesizes an MP3 using gTTS."""
+# ---------------------------------------------------------
+# Audio recap
+# ---------------------------------------------------------
+
+def generate_audio_recap(
+    formatted_text: str,
+) -> tuple[str, bytes]:
+    """Generate a spoken recap and convert it to MP3."""
+
     client = get_client()
-    prompt = f"""
-Write a natural, engaging 60-second spoken audio recap (about 140 words) of this study material.
-Rules:
-- Write plain spoken sentences only (no markdown, no bullet points, no asterisks, no [Page X] brackets).
-- Start with a friendly hook and summarize the core ideas clearly for someone listening on headphones.
+    source = _prepare_long_context(client, formatted_text)
 
-Document:
-{formatted_text[:CHUNK_CHAR_LIMIT]}
+    prompt = f"""
+Write a natural spoken audio recap of this study material.
+
+Requirements:
+- Approximately 140 words, suitable for 60 seconds.
+- Use plain spoken sentences.
+- No Markdown, bullets, or page markers.
+- Start with an engaging opening.
+- Explain the most important ideas clearly.
+- Do not introduce facts absent from the source.
+
+SOURCE:
+{source}
 """
-    response = client.models.generate_content(model=MODEL_ID, contents=prompt)
-    script = response.text.strip()
-    tts = gTTS(text=script, lang="en", slow=False)
-    buf = io.BytesIO()
-    tts.write_to_fp(buf)
-    return script, buf.getvalue()
+
+    script = _generate_text(client, prompt)
+
+    audio = gTTS(
+        text=script,
+        lang="en",
+        slow=False,
+    )
+
+    buffer = io.BytesIO()
+    audio.write_to_fp(buffer)
+
+    return script, buffer.getvalue()

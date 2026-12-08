@@ -1,13 +1,20 @@
-"""
-app.py
-------
-Main entry point for StudyForge AI. Sets page configuration, injects the
-design system, renders the grouped sidebar, and routes to pages/.
-"""
+
+"""Main entry point for StudyForge AI."""
 
 import streamlit as st
-from pages import home, mind_map, notes_diff, quiz_flashcards, summary_audio, teach_back
+
+from pages import (
+    home,
+    mind_map,
+    notes_diff,
+    quiz_flashcards,
+    summary_audio,
+    teach_back,
+)
+
+from state import initialize_session_state
 from ui import inject_css, render_empty_state, render_sidebar
+
 
 st.set_page_config(
     page_title="StudyForge AI",
@@ -16,12 +23,14 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+initialize_session_state()
 inject_css()
 
-if "active_view" not in st.session_state:
-    st.session_state["active_view"] = "Home"
+doc_loaded = bool(
+    st.session_state.get("pages")
+    and st.session_state.get("formatted_text")
+)
 
-doc_loaded = bool(st.session_state.get("pages"))
 render_sidebar(doc_loaded)
 
 view = st.session_state["active_view"]
@@ -40,11 +49,15 @@ doc_hash = st.session_state["doc_hash"]
 
 if view == "Summary & Audio":
     summary_audio.render(doc_hash, formatted_text, pages)
+
 elif view == "Concept Mind Map":
     mind_map.render(doc_hash, formatted_text)
+
 elif view == "Teach-Back Tutor":
-    teach_back.render(formatted_text)
+    teach_back.render(formatted_text, doc_hash)
+
 elif view == "Notes vs. Textbook":
-    notes_diff.render(formatted_text)
+    notes_diff.render(formatted_text, doc_hash)
+
 elif view == "Quiz & Flashcards":
     quiz_flashcards.render(formatted_text)

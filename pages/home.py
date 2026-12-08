@@ -1,20 +1,34 @@
-"""Home page: open workspace layout, primary uploader, active document card, and 5 study tool cards."""
+
+"""Home page for StudyForge AI."""
 
 import html
+
 import streamlit as st
-from ui import ALL_TOOLS, clear_document, handle_upload, load_sample_notes, render_page_header
+
+from ui import (
+    ALL_TOOLS,
+    clear_document,
+    handle_upload,
+    load_sample_notes,
+    render_page_header,
+)
+
 
 CARDS_PER_ROW = 3
 
 
 def _render_tool_card(tool: dict, doc_loaded: bool):
-    """One study tool card: icon + title, full wrapped description, and an Open button."""
+    """Render one study tool card."""
     with st.container(key=f"tool_card_{tool['name']}"):
         st.markdown(f"**{tool['icon']} {tool['name']}**")
+
         st.markdown(
-            f'<div class="tool-card-desc">{html.escape(tool["desc"])}</div>',
+            f'<div class="tool-card-desc">'
+            f'{html.escape(tool["desc"])}'
+            f'</div>',
             unsafe_allow_html=True,
         )
+
         if st.button(
             "Open",
             icon=":material/arrow_forward:",
@@ -28,24 +42,33 @@ def _render_tool_card(tool: dict, doc_loaded: bool):
 
 
 def render(doc_loaded: bool):
-    """Renders the refined Home workspace."""
+    """Render the StudyForge home workspace."""
     render_page_header(
         "Welcome to StudyForge AI",
-        "Upload your lecture notes or textbook to summarize, map concepts, teach back, and quiz yourself.",
-        doc_loaded=False,
+        "Upload your lecture notes or textbook to summarize, map concepts, "
+        "teach back, and quiz yourself.",
     )
 
     if not doc_loaded:
         uploaded_file = st.file_uploader(
-            "Upload study material (PDF, DOCX, TXT \u00b7 max 25 MB)",
+            "Upload study material (PDF, DOCX, TXT · max 25 MB)",
             type=["pdf", "docx", "txt"],
             key="primary_uploader",
         )
+
         handle_upload(uploaded_file)
 
-        col_hint, col_sample = st.columns([3.2, 1.3], vertical_alignment="center")
+        col_hint, col_sample = st.columns(
+            [3.2, 1.3],
+            vertical_alignment="center",
+        )
+
         with col_hint:
-            st.caption("No file handy? Try the workspace with built-in Machine Learning lecture notes.")
+            st.caption(
+                "No file handy? Try the workspace with built-in "
+                "Machine Learning lecture notes."
+            )
+
         with col_sample:
             if st.button(
                 "Load sample notes",
@@ -55,18 +78,29 @@ def render(doc_loaded: bool):
             ):
                 load_sample_notes()
                 st.rerun()
+
     else:
+        file_name = html.escape(
+            st.session_state["file_name"]
+        )
+
         st.markdown(
             f"""
             <div class="sf-card">
-                <div class="sf-card-title">{html.escape(st.session_state['file_name'])}</div>
-                <div class="sf-card-body">{len(st.session_state['pages'])} page(s) \u00b7 {st.session_state['word_count']:,} words \u00b7 Ready for study</div>
+                <div class="sf-card-title">{file_name}</div>
+                <div class="sf-card-body">
+                    {len(st.session_state['pages'])} page(s) ·
+                    {st.session_state['word_count']:,} words ·
+                    Ready for study
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        c1, c2, _ = st.columns([1.4, 1.2, 2])
-        with c1:
+
+        col_continue, col_change, _ = st.columns([1.4, 1.2, 2])
+
+        with col_continue:
             if st.button(
                 "Continue Studying",
                 icon=":material/arrow_forward:",
@@ -75,7 +109,8 @@ def render(doc_loaded: bool):
             ):
                 st.session_state["active_view"] = "Summary & Audio"
                 st.rerun()
-        with c2:
+
+        with col_change:
             if st.button(
                 "Change document",
                 icon=":material/swap_horiz:",
@@ -86,14 +121,21 @@ def render(doc_loaded: bool):
                 clear_document()
                 st.rerun()
 
-    # 5 study tool cards: 3 on the first row, 2 on the second (columns stack on narrow screens)
-    st.markdown('<div class="section-label">Study Tools</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-label">Study Tools</div>',
+        unsafe_allow_html=True,
+    )
+
     if not doc_loaded:
-        st.caption("Upload a document (or load the sample notes) to unlock the tools below.")
+        st.caption(
+            "Upload a document (or load the sample notes) "
+            "to unlock the tools below."
+        )
 
     for start in range(0, len(ALL_TOOLS), CARDS_PER_ROW):
-        row_tools = ALL_TOOLS[start : start + CARDS_PER_ROW]
-        cols = st.columns(CARDS_PER_ROW, gap="medium")
-        for col, tool in zip(cols, row_tools):
-            with col:
+        row_tools = ALL_TOOLS[start:start + CARDS_PER_ROW]
+        columns = st.columns(CARDS_PER_ROW, gap="medium")
+
+        for column, tool in zip(columns, row_tools):
+            with column:
                 _render_tool_card(tool, doc_loaded)

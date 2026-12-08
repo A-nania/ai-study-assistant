@@ -1,5 +1,9 @@
 
-"""Pydantic schemas for StudyForge AI outputs."""
+"""Pydantic schemas for StudyLab outputs.
+
+These models validate Gemini JSON locally. They are deliberately not sent as
+Gemini response_schema objects, avoiding SDK schema-conversion incompatibilities.
+"""
 
 from typing import Self
 

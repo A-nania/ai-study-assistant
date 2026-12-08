@@ -1,4 +1,4 @@
-"""Home dashboard for the StudyForge AI learning workspace."""
+"""Home dashboard for the StudyLab learning workspace."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def _status_strip(doc_loaded: bool) -> None:
                 pass
     else:
         status = "No document loaded"
-        pills = '<span class="sf-status-pill">Ready when you are</span>'
+        pills = '<span class="sf-status-pill">PDF · DOCX · TXT · max 25 MB</span>'
 
     st.markdown(
         '<div class="sf-status-strip">'
@@ -89,7 +89,7 @@ def _status_strip(doc_loaded: bool) -> None:
 def _hero() -> None:
     st.markdown(
         '<div class="sf-home-center">'
-        '<h1>How can I help you learn?</h1>'
+        '<h1>How can StudyLab help you learn?</h1>'
         '<p>Bring your study material. Build understanding, one idea at a time.</p>'
         '</div>',
         unsafe_allow_html=True,

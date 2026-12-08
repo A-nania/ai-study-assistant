@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import io
+import json
 
 from google.genai import types
-import json
 from gtts import gTTS
 from pydantic import ValidationError
 
@@ -27,8 +27,8 @@ def _generate_structured(prompt: str, schema, label: str):
     try:
         schema_description = json.dumps(schema.model_json_schema(), ensure_ascii=False)
         structured_prompt = (
-            f"{prompt}\\n\\nReturn only valid JSON matching this schema. "
-            f"Do not include markdown fences or extra fields:\\n{schema_description}"
+            f"{prompt}\n\nReturn only valid JSON matching this schema. "
+            f"Do not include markdown fences or extra fields:\n{schema_description}"
         )
         response = call_with_retry(
             lambda: get_client().models.generate_content(

@@ -59,11 +59,15 @@ def _status_strip(doc_loaded: bool) -> None:
         score = st.session_state.get("last_quiz_score")
         if score is not None:
             try:
-                score_value = float(score)
-                if 0 <= score_value <= 1:
-                    score_value *= 100
+                if isinstance(score, str) and "/" in score:
+                    earned, possible = score.split("/", 1)
+                    score_value = 100 * float(earned.strip()) / float(possible.strip())
+                else:
+                    score_value = float(score)
+                    if 0 <= score_value <= 1:
+                        score_value *= 100
                 pills += f'<span class="sf-status-pill">Last Quiz: {score_value:.0f}%</span>'
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, ZeroDivisionError):
                 pass
     else:
         status = "No document loaded"
@@ -90,9 +94,8 @@ def _hero() -> None:
 
 
 def _render_upload_spotlight() -> None:
-    with st.container():
+    with st.container(key="home_spotlight"):
         st.markdown(
-            '<div class="sf-spotlight">'
             '<div class="sf-spotlight-label">＋ &nbsp; Upload Study Material '
             '(PDF, DOCX, TXT · max 25 MB)</div>',
             unsafe_allow_html=True,
@@ -116,7 +119,6 @@ def _render_upload_spotlight() -> None:
             ):
                 load_sample_notes()
                 st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_active_spotlight() -> None:
@@ -124,75 +126,74 @@ def _render_active_spotlight() -> None:
     pages = len(st.session_state.get("pages", []))
     words = int(st.session_state.get("word_count", 0) or 0)
 
-    st.markdown(
-        '<div class="sf-spotlight">'
-        '<div class="sf-spotlight-label">ACTIVE STUDY MATERIAL</div>'
-        f'<div class="sf-spotlight-file">{filename}</div>'
-        f'<div class="sf-spotlight-meta">{pages:,} pages · {words:,} words</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-
-    prompt_col, send_col = st.columns([5, 1], vertical_alignment="bottom")
-    with prompt_col:
-        prompt = st.text_input(
-            "Ask your document",
-            placeholder="Ask anything about this document...",
-            label_visibility="collapsed",
-            key="home_document_prompt",
+    with st.container(key="home_spotlight"):
+        st.markdown(
+            '<div class="sf-spotlight-label">ACTIVE STUDY MATERIAL</div>'
+            f'<div class="sf-spotlight-file">{filename}</div>'
+            f'<div class="sf-spotlight-meta">{pages:,} pages · {words:,} words</div>',
+            unsafe_allow_html=True,
         )
-    with send_col:
-        send = st.button(
-            "Send",
-            icon=":material/arrow_forward:",
-            type="primary",
-            key="home_send_prompt",
-            use_container_width=True,
-        )
+        prompt_col, send_col = st.columns([5, 1], vertical_alignment="bottom")
+        with prompt_col:
+            prompt = st.text_input(
+                "Ask your document",
+                placeholder="Ask anything about this document...",
+                label_visibility="collapsed",
+                key="home_document_prompt",
+            )
+        with send_col:
+            send = st.button(
+                "Send",
+                icon=":material/arrow_forward:",
+                type="primary",
+                key="home_send_prompt",
+                use_container_width=True,
+            )
 
-    continue_col, switch_col = st.columns([2, 1], vertical_alignment="center")
-    with continue_col:
-        if st.button(
-            "Continue Studying",
-            icon=":material/arrow_forward:",
-            type="primary",
-            key="home_continue_studying",
-            use_container_width=True,
-        ):
-            st.session_state["active_view"] = "Summary & Audio"
-            st.rerun()
-    with switch_col:
-        if st.button(
-            "Switch Document",
-            icon=":material/swap_horiz:",
-            key="home_switch_document",
-            use_container_width=True,
-        ):
-            st.session_state["focus_home_uploader"] = True
-            st.session_state["active_view"] = "Home"
-            from ui import clear_document
-            clear_document()
-            st.rerun()
+        continue_col, switch_col = st.columns([2, 1], vertical_alignment="center")
+        with continue_col:
+            if st.button(
+                "Continue Studying",
+                icon=":material/arrow_forward:",
+                type="primary",
+                key="home_continue_studying",
+                use_container_width=True,
+            ):
+                st.session_state["active_view"] = "Summary & Audio"
+                st.rerun()
+        with switch_col:
+            if st.button(
+                "Switch Document",
+                icon=":material/swap_horiz:",
+                key="home_switch_document",
+                use_container_width=True,
+            ):
+                st.session_state["focus_home_uploader"] = True
+                st.session_state["active_view"] = "Home"
+                from ui import clear_document
+                clear_document()
+                st.rerun()
 
-    if send:
-        if not prompt.strip():
-            st.warning("Enter a question first.")
-        else:
-            initial_history = st.session_state.get("chat_history", [])
-            if not initial_history:
-                initial_history = [{
-                    "role": "assistant",
-                    "content": (
-                        "Let's work through your study material together. "
-                        "I'll help you reason through it step by step."
-                    ),
-                }]
-            initial_history.append({"role": "user", "content": prompt.strip()})
-            st.session_state["chat_history"] = initial_history
-            st.session_state["tutor_pending_prompt"] = prompt.strip()
-            st.session_state["tutor_autostart"] = True
-            st.session_state["active_view"] = "Teach-Back Tutor"
-            st.rerun()
+        if send:
+            if not prompt.strip():
+                st.warning("Enter a question first.")
+            else:
+                initial_history = st.session_state.get("chat_history", [])
+                if not initial_history:
+                    initial_history = [{
+                        "role": "assistant",
+                        "content": (
+                            "Let's work through your study material together. "
+                            "I'll help you reason through it step by step."
+                        ),
+                    }]
+                initial_history.append({"role": "user", "content": prompt.strip()})
+                st.session_state["chat_history"] = initial_history
+                st.session_state["tutor_pending_prompt"] = prompt.strip()
+                st.session_state["tutor_autostart"] = True
+                st.session_state["teach_back_mode"] = "Socratic Tutor Chat"
+                st.session_state["active_view"] = "Teach-Back Tutor"
+                st.rerun()
 
 
 def _render_tool_cards(doc_loaded: bool) -> None:

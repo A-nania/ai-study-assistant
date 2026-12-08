@@ -2,36 +2,44 @@
 
 An AI-powered active-recall study assistant built with **Streamlit**, **Google Gemini**, and **Pydantic**.
 
-## Features
-- **Summary & Audio:** Generates page-cited summaries with verified source quotes and a 60-second MP3 audio recap.
-- **Concept Mind Map:** Extracts core concepts and relationships into an interactive knowledge graph.
-- **Teach-Back Tutor:** Streaming Socratic chat plus a Feynman-style explanation grader.
-- **Notes vs. Textbook:** Audits personal class notes against official material for missing concepts and misconceptions.
-- **Quiz & Flashcards:** Structured, validated MCQ quizzes that adapt to weak topics and export Anki `.csv` decks.
+## Study experiences
+- **Summary & Audio:** page-cited study guides and a short spoken recap.
+- **Concept Mind Map:** key concepts and their relationships as an interactive graph.
+- **Teach-Back Tutor:** streaming Socratic tutoring and Feynman-style explanation feedback.
+- **Notes vs. Textbook:** compare personal notes with official material to find gaps and misconceptions.
+- **Quiz & Flashcards:** structured MCQ quizzes, adaptive weak-topic review, and Anki CSV export.
 
-## Project Structure
-    ai-study-assistant/
-    ├── .streamlit/config.toml   # Theme & minimal toolbar config
-    ├── app.py                   # Entry point & page router
-    ├── ui.py                    # Shared CSS, sidebar, & state helpers
-    ├── extract.py               # PDF, DOCX, & TXT extraction
-    ├── schemas.py               # Pydantic JSON schemas
-    ├── ai.py                    # Gemini calls, map-reduce, & validation
-    ├── pages/                   # Modular page views
-    ├── requirements.txt
-    └── .env.example
+## Architecture
+- core/: configuration, application exceptions, and session-state helpers.
+- document/: PDF/DOCX/TXT extraction, page-aware chunking, and citation checks.
+- ai_service/: Gemini client, long-document context preparation, generation pipelines, and validators.
+- pages/: Streamlit study experiences.
+- schemas.py: strict Pydantic response models.
+- ai.py and extract.py: compatibility exports for existing page imports.
 
-## Install & Run Locally
+## Requirements
+Python 3.11+ is recommended. The project intentionally keeps pypdf and numpy; it does not use pymupdf, fitz, or chromadb. The Gemini model is configured as gemini-3.5-flash-lite.
+
+## Local setup
+
     git clone https://github.com/A-nania/ai-study-assistant.git
     cd ai-study-assistant
     python -m venv .venv
-    .venv\Scripts\Activate.ps1
+    .venv\\Scripts\\Activate.ps1
+    python -m pip install --upgrade pip
     pip install -r requirements.txt
+    Copy-Item .env.example .env
 
-Copy `.env.example` to `.env` and add your key from Google AI Studio:
+Add your own key to .env:
 
     GEMINI_API_KEY=your_gemini_api_key_here
 
-Start the app:
+Run the app with streamlit run app.py.
 
-    streamlit run app.py
+For Streamlit Community Cloud, add GEMINI_API_KEY under App settings → Secrets.
+
+## Tests
+Install pytest, then run python -m pytest -q.
+
+## Document handling
+PDF page numbers retain their original positions. DOCX and TXT sources are treated as one logical page because those formats do not provide reliable printed-page boundaries. Scanned PDFs need OCR before upload. Long documents are chunked without dropping oversized pages or trailing content; AI tasks use page-preserving evidence notes before generation.

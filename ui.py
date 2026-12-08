@@ -644,6 +644,84 @@ def inject_css():
 
 
         /* ---------------------------------------------
+           STAGE 4 PAGE POLISH
+        --------------------------------------------- */
+
+        .sf-home-hero {
+            max-width: 780px;
+            padding: 1.1rem 0 1.8rem;
+        }
+
+        .sf-home-eyebrow {
+            color: var(--sf-primary);
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            margin-bottom: 0.85rem;
+        }
+
+        .sf-home-heading {
+            color: var(--sf-text);
+            font-size: clamp(2rem, 4vw, 3.05rem);
+            font-weight: 750;
+            letter-spacing: -0.055em;
+            line-height: 1.12;
+            margin-bottom: 0.9rem;
+        }
+
+        .sf-home-heading span {
+            color: var(--sf-primary);
+        }
+
+        .sf-home-description {
+            color: var(--sf-muted);
+            font-size: 0.94rem;
+            line-height: 1.75;
+            max-width: 660px;
+        }
+
+        .sf-status-ready {
+            display: inline-block;
+            color: var(--sf-success);
+            background: rgba(52, 211, 153, 0.09);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.72rem;
+            font-weight: 650;
+        }
+
+        div[class*="st-key-tool_card_"] {
+            min-height: 190px;
+        }
+
+        div[class*="st-key-tool_card_"] .stButton {
+            margin-top: auto;
+        }
+
+        /* Consistent content surfaces across study pages. */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            border-color: var(--sf-border) !important;
+            border-radius: var(--sf-radius-lg) !important;
+        }
+
+        [data-testid="stRadio"] > label,
+        [data-testid="stSelectbox"] > label,
+        [data-testid="stSlider"] > label {
+            color: var(--sf-text-secondary) !important;
+            font-weight: 600 !important;
+        }
+
+        [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
+            line-height: 1.75;
+        }
+
+        [data-testid="stAudio"] {
+            width: 100%;
+            border-radius: var(--sf-radius-md);
+        }
+
+        /* ---------------------------------------------
            RESPONSIVE LAYOUT
         --------------------------------------------- */
 

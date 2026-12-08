@@ -123,7 +123,10 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         doc_loaded=True,
     )
 
-    col1, col2 = st.columns([1.2, 1])
+    st.markdown("#### Build your study guide")
+    st.caption("Generate the written guide and audio recap independently. A successful result stays available if a later attempt fails.")
+
+    col1, col2 = st.columns([1.2, 1], gap="medium")
 
     with col1:
         gen_sum = st.button(
@@ -211,7 +214,8 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         script, audio_bytes = st.session_state["audio_recap"]
 
         with st.container(border=True):
-            st.markdown("##### :material/headphones: Audio Study Briefing")
+            st.markdown("##### :material/headphones: Audio briefing")
+            st.caption("Listen to the key ideas from your document.")
 
             st.audio(audio_bytes, format="audio/mpeg")
 
@@ -236,8 +240,10 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
     if "summary" in st.session_state:
         summary = st.session_state["summary"]
 
+        st.markdown("#### Study guide")
         st.markdown(
-            f'<div class="sf-card">'
+            f'<div class="sf-card sf-summary-overview">'
+            f'<div class="sf-home-eyebrow">DOCUMENT SUMMARY</div>'
             f'<div class="sf-card-title">{html.escape(summary.title)}</div>'
             f'<div class="sf-card-body">{html.escape(summary.tldr)}</div>'
             f'</div>',
@@ -291,7 +297,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
             for section in summary.sections:
                 with st.expander(
                     f"{section.section_title} · Page {section.source_page}",
-                    expanded=True,
+                    expanded=False,
                 ):
                     for bullet in section.takeaways:
                         st.markdown(f"- {bullet}")

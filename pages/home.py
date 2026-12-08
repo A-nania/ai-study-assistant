@@ -13,32 +13,32 @@ from ui import ALL_TOOLS, handle_upload, load_sample_notes
 TOOL_PRESENTATION = {
     "Summary & Audio": {
         "icon": ":material/description:",
-        "badge": "🔵",
-        "color": "#578BFA",
+        "badge": "✦",
+        "color": "#34D399",
         "description": "Page-cited study guide and 60-second audio recap.",
     },
     "Concept Mind Map": {
         "icon": ":material/hub:",
-        "badge": "🟢",
-        "color": "#22C55E",
+        "badge": "✦",
+        "color": "#34D399",
         "description": "Interactive knowledge graph of key ideas.",
     },
     "Teach-Back Tutor": {
         "icon": ":material/school:",
-        "badge": "🟣",
-        "color": "#A78BFA",
+        "badge": "✦",
+        "color": "#34D399",
         "description": "Socratic chat and Feynman explanation grader.",
     },
     "Notes vs. Textbook": {
         "icon": ":material/menu_book:",
-        "badge": "🟠",
-        "color": "#F59E0B",
+        "badge": "✦",
+        "color": "#34D399",
         "description": "Audit your notes for gaps and errors.",
     },
     "Quiz & Flashcards": {
         "icon": ":material/psychology:",
-        "badge": "🩵",
-        "color": "#22D3EE",
+        "badge": "✦",
+        "color": "#34D399",
         "description": "Adaptive MCQs and Anki CSV flashcards.",
     },
 }

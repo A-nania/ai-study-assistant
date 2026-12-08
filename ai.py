@@ -455,18 +455,19 @@ def retrieve_relevant_pages(
     if not query_tokens:
         scores = np.zeros(len(usable), dtype=np.float32)
     else:
-        vocabulary = sorted(set(query_tokens).union(*(set(tokens) for tokens in page_tokens)))
+        # The index only needs query terms, keeping memory proportional to
+        # page_count × query_terms rather than page_count × full_vocabulary.
+        vocabulary = sorted(set(query_tokens))
         token_index = {token: index for index, token in enumerate(vocabulary)}
         matrix = np.zeros((len(usable), len(vocabulary)), dtype=np.float32)
         document_frequency = np.zeros(len(vocabulary), dtype=np.float32)
 
         for row, tokens in enumerate(page_tokens):
-            if not tokens:
-                continue
             counts = {}
             for token in tokens:
-                column = token_index[token]
-                counts[column] = counts.get(column, 0) + 1
+                column = token_index.get(token)
+                if column is not None:
+                    counts[column] = counts.get(column, 0) + 1
             for column, count in counts.items():
                 matrix[row, column] = 1.0 + np.log(float(count))
                 document_frequency[column] += 1.0
@@ -497,8 +498,9 @@ def retrieve_relevant_pages(
     if not np.any(scores > 0):
         # No lexical overlap: spread the context budget across the whole book
         # instead of silently biasing toward its opening pages.
+        sample_count = min(len(usable), max(1, max_chars // 1_200))
         ranked_indices = np.linspace(
-            0, len(usable) - 1, num=len(usable), dtype=int
+            0, len(usable) - 1, num=sample_count, dtype=int
         ).tolist()
     else:
         ranked_indices = np.argsort(-scores, kind="stable").tolist()
@@ -507,7 +509,7 @@ def retrieve_relevant_pages(
     used_chars = 0
     for index in ranked_indices:
         page = usable[index]
-        marker = f"[Page {page['page']}]\\n"
+        marker = f"[Page {page['page']}]\n"
         available = max_chars - used_chars - len(marker) - 2
         if available <= 0:
             break
@@ -523,7 +525,7 @@ def retrieve_relevant_pages(
         used_chars += len(block) + 2
 
     selected.sort(key=lambda item: item[0])
-    return "\\n\\n".join(block for _, block in selected)
+    return "\n\n".join(block for _, block in selected)
 
 
 def _resolve_document_pages(pages: list[dict] | None = None) -> list[dict] | None:

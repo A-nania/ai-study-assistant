@@ -5,11 +5,13 @@ from __future__ import annotations
 import io
 
 from google.genai import types
+import json
 from gtts import gTTS
 from pydantic import ValidationError
 
 from ai_service.client import get_client
 from ai_service.context import prepare_document_context
+from ai_service.retry import call_with_retry
 from ai_service.validators import (
     parse_structured_response, validate_concept_map, validate_feynman_grade,
     validate_flashcards, validate_notes_diff, validate_quiz, validate_summary,
@@ -23,12 +25,21 @@ from schemas import ConceptMap, DocumentSummary, FeynmanGrade, FlashcardSet, Not
 
 def _generate_structured(prompt: str, schema, label: str):
     try:
-        response = get_client().models.generate_content(
-            model=GEMINI_MODEL_ID, contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema),
+        schema_description = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+        structured_prompt = (
+            f"{prompt}\\n\\nReturn only valid JSON matching this schema. "
+            f"Do not include markdown fences or extra fields:\\n{schema_description}"
         )
-    except Exception as exc:
-        raise AIServiceError(f"{label} generation failed: {exc}") from exc
+        response = call_with_retry(
+            lambda: get_client().models.generate_content(
+                model=GEMINI_MODEL_ID,
+                contents=structured_prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            ),
+            label=f"{label.capitalize()} generation failed",
+        )
+    except AIServiceError:
+        raise
     return parse_structured_response(response, schema, label)
 
 
@@ -194,7 +205,10 @@ adding outside facts. Start with a clear hook.
 SOURCE NOTES:
 {context}"""
     try:
-        response = get_client().models.generate_content(model=GEMINI_MODEL_ID, contents=prompt)
+        response = call_with_retry(
+            lambda: get_client().models.generate_content(model=GEMINI_MODEL_ID, contents=prompt),
+            label="Audio recap generation failed",
+        )
         script = (getattr(response, "text", None) or "").strip()
         if not script:
             raise AIServiceError("Gemini returned an empty audio script.")

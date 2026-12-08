@@ -108,21 +108,21 @@ def inject_css():
 
         :root {
             color-scheme: dark;
-            --sf-bg: #080B14;
-            --sf-sidebar: rgba(12, 17, 31, .82);
-            --sf-glass: rgba(20, 27, 47, .62);
+            --sf-bg: #0B0F17;
+            --sf-sidebar: #0E1420;
+            --sf-glass: #111827;
             --sf-glass-strong: rgba(25, 34, 58, .78);
             --sf-glass-hover: rgba(38, 49, 79, .72);
-            --sf-border: rgba(194, 208, 255, .11);
-            --sf-border-bright: rgba(157, 181, 255, .24);
-            --sf-blue: #7C9CFF;
+            --sf-border: rgba(148, 163, 184, .16);
+            --sf-border-bright: rgba(148, 163, 184, .25);
+            --sf-blue: #578BFA;
             --sf-violet: #A78BFA;
             --sf-cyan: #67E8F9;
-            --sf-primary: #8EA7FF;
-            --sf-primary-soft: rgba(124, 156, 255, .14);
-            --sf-text: #F5F7FF;
-            --sf-secondary: #C4CBE0;
-            --sf-muted: #8994B1;
+            --sf-primary: #578BFA;
+            --sf-primary-soft: rgba(87, 139, 250, .14);
+            --sf-text: #F1F5F9;
+            --sf-secondary: #CBD5E1;
+            --sf-muted: #94A3B8;
             --sf-success: #6EE7B7;
             --sf-warning: #FCD68A;
             --sf-danger: #FDA4AF;
@@ -199,7 +199,7 @@ def inject_css():
         /* Frosted navigation rail */
         section[data-testid="stSidebar"] {
             background: var(--sf-sidebar);
-            border-right: 1px solid var(--sf-border);
+            border-right: 1px solid rgba(148, 163, 184, .14);
             backdrop-filter: blur(28px) saturate(145%);
             -webkit-backdrop-filter: blur(28px) saturate(145%);
         }
@@ -302,18 +302,18 @@ def inject_css():
 
         /* Frosted glass panels */
         [data-testid="stVerticalBlockBorderWrapper"] {
-            background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.018)) !important;
+            background: #111827 !important;
             border: 1px solid var(--sf-border) !important;
-            border-radius: var(--sf-radius-lg) !important;
+            border-radius: 12px !important;
             box-shadow: 0 18px 55px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.045);
             backdrop-filter: blur(22px) saturate(140%);
             -webkit-backdrop-filter: blur(22px) saturate(140%);
         }
         .sf-card, div[class*="st-key-tool_card_"] {
             position: relative;
-            background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025)) !important;
+            background: #111827 !important;
             border: 1px solid var(--sf-border) !important;
-            border-radius: var(--sf-radius-lg) !important;
+            border-radius: 12px !important;
             box-shadow: 0 14px 38px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.05);
             backdrop-filter: blur(20px) saturate(145%);
             -webkit-backdrop-filter: blur(20px) saturate(145%);
@@ -484,6 +484,130 @@ def inject_css():
             .sf-card { padding: 1rem; }
             .sf-summary-overview { padding: 1.1rem; }
         }
+        
+        /* Exact StudyForge workspace palette and compact navigation */
+        :root {
+            --sf-bg: #0B0F17;
+            --sf-sidebar: #0E1420;
+            --sf-glass: #111827;
+            --sf-border: rgba(148, 163, 184, .16);
+            --sf-border-bright: rgba(148, 163, 184, .25);
+            --sf-blue: #578BFA;
+            --sf-primary: #578BFA;
+            --sf-text: #F1F5F9;
+            --sf-secondary: #CBD5E1;
+            --sf-muted: #94A3B8;
+        }
+        .stApp { background: #0B0F17 !important; }
+        section[data-testid="stSidebar"] {
+            background: #0E1420 !important;
+            border-right: 1px solid rgba(148, 163, 184, .14) !important;
+        }
+        .sidebar-brand { gap: .7rem; font-size: 1.08rem; margin: .2rem 0 2rem; }
+        .sidebar-brand-icon {
+            display: inline-grid; place-items: center; width: 31px; height: 31px;
+            border-radius: 10px; color: #DCE8FF; font-size: 1rem;
+            background: linear-gradient(145deg, #578BFA, #7C6CF2);
+            box-shadow: 0 5px 18px rgba(87,139,250,.25);
+        }
+        .brand-ai { color: #94A3B8; font-weight: 600; }
+        .sidebar-section-label { margin: 1.25rem 0 .55rem .55rem; color: #718096; font-size: .65rem; letter-spacing: .13em; }
+        section[data-testid="stSidebar"] .stButton { margin: 0 0 .18rem; }
+        section[data-testid="stSidebar"] .stButton > button {
+            min-height: 38px; padding: .45rem .7rem; border-radius: 9px !important;
+            border: 1px solid transparent !important; background: transparent !important;
+            box-shadow: none !important; color: #94A3B8 !important;
+            font-size: .84rem !important; font-weight: 550 !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button:hover {
+            background: rgba(148,163,184,.07) !important; color: #F1F5F9 !important;
+            border-color: transparent !important; transform: none !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+            background: rgba(87,139,250,.12) !important;
+            border-left: 2px solid #578BFA !important; border-radius: 7px !important;
+            color: #E7EEFF !important; box-shadow: none !important;
+        }
+        .sidebar-upload-wrap { margin-top: 1.1rem; }
+        section[data-testid="stSidebar"] .stButton:has(button[kind="primary"][data-testid*="sidebar_upload"]) button {
+            background: #1C2637 !important; border: 1px solid rgba(148,163,184,.15) !important;
+        }
+        .active-material-label { margin-top: 2rem; }
+        .sidebar-material-card {
+            padding: .85rem; border-radius: 11px; background: #111827;
+            border: 1px solid rgba(148,163,184,.14); margin-top: .45rem;
+        }
+        .sidebar-material-icon { color: #578BFA; font-size: .9rem; margin-bottom: .4rem; }
+        .sidebar-material-name { color: #E2E8F0; font-size: .78rem; font-weight: 650; overflow-wrap: anywhere; line-height: 1.45; }
+        .sidebar-material-meta { color: #94A3B8; font-size: .69rem; margin-top: .35rem; }
+        .sidebar-material-meta span { padding: 0 .18rem; color: #526078; }
+
+        /* Home dashboard layout */
+        .sf-status-strip {
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: .58rem .8rem; margin: -.35rem 0 2.3rem;
+            border: 1px solid rgba(148,163,184,.13); border-radius: 10px;
+            background: rgba(17,24,39,.72); color: #94A3B8; font-size: .74rem;
+        }
+        .sf-status-left, .sf-status-right { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+        .sf-live-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #22C55E; box-shadow: 0 0 9px rgba(34,197,94,.45); }
+        .sf-status-name { color: #CBD5E1; font-weight: 600; }
+        .sf-status-pill { background: #1C2637; color: #CBD5E1; border: 1px solid rgba(148,163,184,.1); border-radius: 7px; padding: 4px 8px; white-space: nowrap; }
+        .sf-home-center { text-align: center; max-width: 760px; margin: 0 auto 1.5rem; }
+        .sf-home-center h1 { font-size: clamp(1.65rem, 3vw, 1.95rem); font-weight: 750; letter-spacing: -.055em; margin: 0 0 .55rem; color: #F1F5F9; }
+        .sf-home-center p { color: #94A3B8; font-size: .88rem; margin: 0; }
+        .sf-spotlight {
+            max-width: 760px; margin: 0 auto 2.3rem; padding: 1.25rem;
+            background: #111827; border: 1px solid rgba(87,139,250,.45);
+            border-radius: 14px; box-shadow: 0 0 0 1px rgba(87,139,250,.05), 0 14px 42px rgba(0,0,0,.17);
+        }
+        .sf-spotlight-label {
+            display: inline-flex; align-items: center; gap: .4rem; color: #AFC8FF;
+            background: rgba(87,139,250,.12); border: 1px solid rgba(87,139,250,.2);
+            border-radius: 7px; padding: .36rem .6rem; font-size: .7rem; font-weight: 650;
+            margin-bottom: .9rem;
+        }
+        .sf-spotlight-file { color: #F1F5F9; font-size: .94rem; font-weight: 650; overflow-wrap: anywhere; }
+        .sf-spotlight-meta { color: #94A3B8; font-size: .75rem; margin-top: .25rem; }
+        .sf-spotlight .stFileUploader section {
+            background: rgba(87,139,250,.045) !important; border: 1px dashed rgba(87,139,250,.35) !important;
+            border-radius: 10px !important; padding: .8rem !important;
+        }
+        .sf-tool-heading { color: #94A3B8; font-size: .67rem; font-weight: 750; letter-spacing: .15em; margin: 1.7rem 0 .8rem; }
+        .sf-tool-card {
+            min-height: 148px; height: 100%; padding: 1rem;
+            background: #111827; border: 1px solid rgba(148,163,184,.16);
+            border-radius: 12px; transition: border-color .18s ease, background .18s ease, transform .18s ease;
+        }
+        .sf-tool-card:hover { border-color: rgba(87,139,250,.42); background: #141E2F; transform: translateY(-2px); }
+        .sf-tool-icon {
+            width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
+            font-size: .88rem; margin-bottom: .8rem; font-weight: 700;
+        }
+        .sf-tool-title { color: #F1F5F9; font-size: .87rem; font-weight: 700; margin-bottom: .35rem; }
+        .sf-tool-description { color: #94A3B8; font-size: .76rem; line-height: 1.55; overflow-wrap: anywhere; }
+        div[class*="st-key-tool_card_"] { min-height: 0; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
+        div[class*="st-key-tool_card_"] .stButton > button {
+            width: 100%; min-height: 148px; height: 100%; padding: 1rem !important;
+            display: flex; align-items: flex-start; justify-content: flex-start; text-align: left;
+            white-space: pre-wrap; background: #111827 !important;
+            border: 1px solid rgba(148,163,184,.16) !important; border-radius: 12px !important;
+            color: #F1F5F9 !important; box-shadow: none !important;
+        }
+        div[class*="st-key-tool_card_"] .stButton > button:hover {
+            background: #141E2F !important; border-color: rgba(87,139,250,.45) !important;
+            transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.14) !important;
+        }
+        div[class*="st-key-tool_card_"] .stButton > button:disabled { opacity: .55; }
+        @media (max-width: 850px) {
+            .sf-status-strip { align-items: flex-start; flex-direction: column; }
+        }
+        @media (max-width: 640px) {
+            .sf-status-strip { margin-bottom: 1.6rem; }
+            .sf-spotlight { padding: 1rem; }
+            div[class*="st-key-tool_card_"] .stButton > button { min-height: 132px; }
+        }
+
         </style>
         """,
         unsafe_allow_html=True,
@@ -563,10 +687,11 @@ def handle_upload(uploaded_file):
 # ---------------------------------------------------------
 
 def render_sidebar(doc_loaded: bool):
-    """Render grouped navigation and active document information."""
+    """Render compact grouped navigation and active material details."""
     with st.sidebar:
         st.markdown(
-            '<div class="sidebar-brand">StudyForge AI</div>',
+            '<div class="sidebar-brand"><span class="sidebar-brand-icon">✦</span>'
+            '<span>StudyForge <span class="brand-ai">AI</span></span></div>',
             unsafe_allow_html=True,
         )
 
@@ -575,52 +700,43 @@ def render_sidebar(doc_loaded: bool):
                 f'<div class="sidebar-section-label">{group_name}</div>',
                 unsafe_allow_html=True,
             )
-
             for page in items:
-                btn_type = (
-                    "primary"
-                    if st.session_state["active_view"] == page["name"]
-                    else "secondary"
-                )
-
+                active = st.session_state.get("active_view") == page["name"]
                 if st.button(
                     page["name"],
                     icon=page["icon"],
                     key=f"nav_{page['name']}",
-                    type=btn_type,
+                    type="primary" if active else "secondary",
                     use_container_width=True,
                 ):
                     st.session_state["active_view"] = page["name"]
                     st.rerun()
 
-        if doc_loaded:
-            st.divider()
+        st.markdown('<div class="sidebar-upload-wrap"></div>', unsafe_allow_html=True)
+        if st.button(
+            "Upload / Switch Material",
+            icon=":material/add:",
+            key="sidebar_upload_material",
+            type="primary",
+            use_container_width=True,
+        ):
+            st.session_state["active_view"] = "Home"
+            st.session_state["focus_home_uploader"] = True
+            st.rerun()
 
+        if doc_loaded:
+            file_name = html.escape(st.session_state.get("file_name", "Untitled material"))
+            page_count = len(st.session_state.get("pages", []))
+            word_count = st.session_state.get("word_count", 0)
             st.markdown(
-                '<div class="sidebar-section-label">ACTIVE DOCUMENT</div>',
+                '<div class="sidebar-section-label active-material-label">ACTIVE MATERIAL</div>'
+                '<div class="sidebar-material-card">'
+                '<div class="sidebar-material-icon">▤</div>'
+                f'<div class="sidebar-material-name" title="{file_name}">{file_name}</div>'
+                f'<div class="sidebar-material-meta">{page_count:,} pages <span>·</span> {word_count:,} words</div>'
+                '</div>',
                 unsafe_allow_html=True,
             )
-
-            file_name = html.escape(
-                st.session_state["file_name"]
-            )
-
-            st.markdown(f"**{file_name}**")
-
-            st.caption(
-                f"{len(st.session_state['pages'])} page(s) · "
-                f"{st.session_state['word_count']:,} words"
-            )
-
-            if st.button(
-                "Switch document",
-                icon=":material/swap_horiz:",
-                key="sidebar_change_doc",
-                use_container_width=True,
-            ):
-                clear_document()
-                st.session_state["active_view"] = "Home"
-                st.rerun()
 
 
 # ---------------------------------------------------------

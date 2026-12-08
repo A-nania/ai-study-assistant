@@ -91,9 +91,9 @@ def render(doc_hash: str, formatted_text: str):
     cmap = st.session_state["concept_map"]
 
     color_map = {
-        "core": "#578BFA",
-        "method": "#22C55E",
-        "application": "#F59E0B",
+        "core": "#34D399",
+        "method": "#10B981",
+        "application": "#6EE7B7",
     }
 
     valid_ids = {node.id for node in cmap.nodes}
@@ -104,8 +104,8 @@ def render(doc_hash: str, formatted_text: str):
             label=node.label,
             size=24,
             shape="dot",
-            color=color_map.get(node.group, "#578BFA"),
-            font={"color": "#F1F5F9", "size": 14},
+            color=color_map.get(node.group, "#34D399"),
+            font={"color": "#ECECEC", "size": 14},
         )
         for node in cmap.nodes
     ]
@@ -117,7 +117,7 @@ def render(doc_hash: str, formatted_text: str):
             # Keep relationship text in the list below. Long edge labels
             # overlap nodes in dense maps, so expose the relation as a tooltip.
             label="",
-            color="#64748B",
+            color="#737980",
             width=1.5,
         )
         for edge in cmap.edges
@@ -126,7 +126,7 @@ def render(doc_hash: str, formatted_text: str):
 
     st.markdown("#### Concept network")
     st.caption(
-        "Blue: Core concept  ·  Green: Method  ·  Orange: Application. "
+        "Emerald: Core concept  ·  Teal: Method  ·  Mint: Application. "
         "Relationship details are listed below the network."
     )
 

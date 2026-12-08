@@ -1143,7 +1143,7 @@ def render_sidebar(doc_loaded: bool):
                 '<div class="sidebar-material-card">'
                 '<div class="sidebar-material-icon">▤</div>'
                 f'<div class="sidebar-material-name" title="{file_name}">{file_name}</div>'
-                f'<div class="sidebar-material-meta">{page_count:,} pages <span>·</span> {word_count:,} words</div>'
+                f'<div class="sidebar-material-meta">{page_count:,} pages</div>'
                 '</div>',
                 unsafe_allow_html=True,
             )

@@ -1101,6 +1101,7 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
 }
 
 
+.sf-verified-badge{display:inline-flex;align-items:center;gap:.25rem;color:#A5F3E8;font-size:.7rem;font-style:normal;font-weight:700;letter-spacing:.01em;margin-bottom:.28rem;padding:.2rem .48rem;border-radius:999px;background:rgba(45,212,191,.1);}
 /* Demo-critical contrast: all primary actions remain readable on gradients. */
 .stButton > button[kind="primary"],
 .stDownloadButton > button[kind="primary"] {

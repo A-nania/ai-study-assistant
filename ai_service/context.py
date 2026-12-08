@@ -7,6 +7,7 @@ from typing import Any
 import streamlit as st
 
 from ai_service.client import get_client
+from ai_service.retry import call_with_retry
 from core.config import GEMINI_MODEL_ID
 from core.exceptions import AIServiceError
 from document.chunker import DEFAULT_CHUNK_CHAR_LIMIT, chunk_pages, parse_formatted_pages
@@ -63,12 +64,13 @@ SOURCE CHUNK:
 
 Return plain text evidence notes grouped by their original page markers."""
         try:
-            response = client.models.generate_content(model=GEMINI_MODEL_ID, contents=prompt)
+            response = call_with_retry(
+                lambda: client.models.generate_content(model=GEMINI_MODEL_ID, contents=prompt),
+                label=f"Could not process document section {index}",
+            )
             evidence_notes.append(_response_text(response))
-        except Exception as exc:
-            if isinstance(exc, AIServiceError):
-                raise
-            raise AIServiceError(f"Could not process document section {index}: {exc}") from exc
+        except AIServiceError:
+            raise
 
     level = evidence_notes
     pass_number = 1
@@ -114,9 +116,10 @@ NOTES:
 
 Return concise plain text grouped by source page."""
     try:
-        response = client.models.generate_content(model=GEMINI_MODEL_ID, contents=prompt)
+        response = call_with_retry(
+            lambda: client.models.generate_content(model=GEMINI_MODEL_ID, contents=prompt),
+            label="Could not condense document context",
+        )
         return _response_text(response)
-    except Exception as exc:
-        if isinstance(exc, AIServiceError):
-            raise
-        raise AIServiceError(f"Could not condense document context: {exc}") from exc
+    except AIServiceError:
+        raise

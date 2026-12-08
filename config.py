@@ -19,6 +19,7 @@ class Settings:
     max_upload_size_mb: int = 25
     chunk_char_limit: int = 24_000
     max_retries: int = 3
+    request_timeout_ms: int = 60_000
 
 
 settings = Settings()

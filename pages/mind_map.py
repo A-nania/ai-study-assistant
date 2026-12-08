@@ -114,16 +114,21 @@ def render(doc_hash: str, formatted_text: str):
         Edge(
             source=edge.source,
             target=edge.target,
-            label=edge.relation,
-            color="#64748B",
-            font={"color": "#94A3B8", "size": 11, "align": "middle"},
+            # Keep relationship text in the list below. Long edge labels
+            # overlap nodes in dense maps, so expose the relation as a tooltip.
+            label="",
+            title=edge.relation,
+            color={"color": "#52647D", "highlight": "#789EFF"},
+            width=1.5,
         )
         for edge in cmap.edges
         if edge.source in valid_ids and edge.target in valid_ids
     ]
 
+    st.markdown("#### Concept network")
     st.caption(
-        "Blue: Core Concept · Green: Method · Orange: Application"
+        "Blue: Core concept  ·  Green: Method  ·  Orange: Application. "
+        "Hover over a connection to inspect its relationship."
     )
 
     reset_nudge = (
@@ -140,6 +145,19 @@ def render(doc_hash: str, formatted_text: str):
             physics=True,
             hierarchical=False,
             nodeHighlightBehavior=True,
+            node={"borderWidth": 0, "borderWidthSelected": 2},
+            edges={"smooth": {"type": "dynamic", "roundness": 0.35}},
+            interaction={"hover": True, "navigationButtons": True, "keyboard": True},
+            physics_options={
+                "barnesHut": {
+                    "gravitationalConstant": -4200,
+                    "centralGravity": 0.12,
+                    "springLength": 220,
+                    "springConstant": 0.035,
+                    "avoidOverlap": 0.8,
+                },
+                "stabilization": {"iterations": 250, "fit": True},
+            },
             timestep=0.5 + reset_nudge,
         ),
     )

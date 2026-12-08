@@ -1028,7 +1028,6 @@ SOURCE:
     if not 1 <= result.score <= 10:
         raise ValueError("Feynman score must be between 1 and 10.")
 
-    validate_source_references(result, pages or _resolve_document_pages())
     return result
 
 

@@ -86,7 +86,10 @@ def render(formatted_text: str):
             "— your next quiz will focus on these."
         )
 
-    col_a, col_b, col_c = st.columns([1.2, 1.2, 1])
+    st.markdown("#### Configure your quiz")
+    st.caption("Choose the question count and difficulty. Your previous successful quiz remains available if regeneration fails.")
+
+    col_a, col_b, col_c = st.columns([1.1, 1.1, 1.2], gap="medium")
 
     with col_a:
         num_q = st.slider("Questions", 3, 10, 5)
@@ -168,6 +171,7 @@ def render(formatted_text: str):
 
             question = quiz.questions[idx]
 
+            st.markdown("#### Knowledge check")
             st.markdown(
                 f'<div class="sf-card"><div class="sf-card-title">'
                 f'Q{idx + 1}. {html.escape(question.question)}'
@@ -253,10 +257,17 @@ def render(formatted_text: str):
                 st.session_state["weak_topics"] = list(dict.fromkeys(missed))
                 st.session_state["last_quiz_score"] = f"{score} / {total}"
 
-                st.metric(
-                    "Final Score",
-                    st.session_state["last_quiz_score"],
-                )
+                score_col, percent_col = st.columns(2, gap="medium")
+                with score_col:
+                    st.metric(
+                        "Final score",
+                        st.session_state["last_quiz_score"],
+                    )
+                with percent_col:
+                    st.metric(
+                        "Accuracy",
+                        f"{score / total:.0%}",
+                    )
 
                 if st.button(
                     "Generate Flashcards for Weak Spots",
@@ -293,7 +304,8 @@ def render(formatted_text: str):
     if "flashcards" in st.session_state:
         fc_set = st.session_state["flashcards"]
 
-        st.markdown("##### Targeted Review Flashcards")
+        st.markdown("#### Targeted review flashcards")
+        st.caption("Review each card, then export the set for Anki.")
 
         for idx, card in enumerate(fc_set.cards, start=1):
             with st.expander(

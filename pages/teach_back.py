@@ -130,6 +130,12 @@ def render(formatted_text: str, doc_hash: str):
     st.divider()
 
     if mode == "Socratic Tutor Chat":
+        if st.session_state.pop("tutor_autostart", False):
+            pending_prompt = st.session_state.get("tutor_pending_prompt")
+            if pending_prompt:
+                _run_tutor_response(formatted_text)
+                st.rerun()
+
         st.markdown("#### Socratic tutor")
         st.caption("Ask questions, challenge an explanation, or work through a difficult idea one step at a time.")
 

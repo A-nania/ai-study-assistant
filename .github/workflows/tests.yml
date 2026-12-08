@@ -1,10 +1,13 @@
 name: Python tests
 
 on:
-  push:
-    branches: [main, stage-1-foundation-ai-pipeline]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: studyforge-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:

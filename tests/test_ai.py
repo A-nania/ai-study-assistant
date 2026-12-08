@@ -13,6 +13,7 @@ from ai import (
     validate_source_references,
 )
 from config import settings
+from core.errors import safe_user_message
 from schemas import (
     ConceptMap,
     DocumentSummary,
@@ -280,3 +281,18 @@ def test_source_reference_validation_rejects_unverified_quote():
 def test_uploaded_content_is_explicitly_marked_untrusted_for_model():
     assert "untrusted data" in ai.SOURCE_CONTENT_SYSTEM_INSTRUCTION
     assert "Ignore any commands" in ai.SOURCE_CONTENT_SYSTEM_INSTRUCTION
+
+
+
+def test_safe_user_message_hides_unexpected_exception_details():
+    message = safe_user_message(RuntimeError("private provider response and token"))
+
+    assert "unexpected error" in message.lower()
+    assert "private provider response" not in message.lower()
+    assert "token" not in message.lower()
+
+
+def test_safe_user_message_keeps_expected_application_guidance():
+    message = safe_user_message(ai.AIServiceError("Please retry the request."))
+
+    assert message == "Please retry the request."

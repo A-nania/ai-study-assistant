@@ -1,4 +1,4 @@
-# StudyForge AI
+# StudyLab
 
 An AI-powered active-recall study assistant built with **Streamlit**, **Google Gemini**, and **Pydantic**.
 

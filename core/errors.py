@@ -20,3 +20,12 @@ class AIServiceError(StudyForgeError):
 
 class AIValidationError(StudyForgeError):
     """AI returned data that failed validation."""
+
+
+def safe_user_message(error: Exception) -> str:
+    """Return an expected application message without exposing internals."""
+    if isinstance(error, StudyForgeError):
+        return str(error)
+    if isinstance(error, ValueError):
+        return str(error)
+    return "An unexpected error occurred. Please try again. If it continues, contact support."

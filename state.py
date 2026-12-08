@@ -53,6 +53,7 @@ STUDY_OUTPUT_KEYS = (
     "flashcard_generation_request",
     "concept_map_generation_error",
     "graph_reset_count",
+    "_studylab_context_cache",
 )
 
 

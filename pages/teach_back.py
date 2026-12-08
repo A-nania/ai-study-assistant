@@ -119,6 +119,7 @@ def render(formatted_text: str, doc_hash: str):
         doc_loaded=True,
     )
 
+    st.markdown("#### Choose your learning mode")
     mode = st.radio(
         "Mode",
         ["Socratic Tutor Chat", "Feynman: Grade My Explanation"],
@@ -126,8 +127,11 @@ def render(formatted_text: str, doc_hash: str):
         label_visibility="collapsed",
         key="teach_back_mode",
     )
+    st.divider()
 
     if mode == "Socratic Tutor Chat":
+        st.markdown("#### Socratic tutor")
+        st.caption("Ask questions, challenge an explanation, or work through a difficult idea one step at a time.")
 
         if "chat_history" not in st.session_state:
             st.session_state["chat_history"] = [
@@ -201,7 +205,8 @@ def render(formatted_text: str, doc_hash: str):
 
         return
 
-    st.markdown("#### Feynman Grader")
+    st.markdown("#### Feynman self-test")
+    st.caption("Explain the concept in your own words. The tutor will identify strengths, gaps, and a useful follow-up question.")
 
     topic = st.text_input(
         "Concept or topic",
@@ -265,10 +270,15 @@ def render(formatted_text: str, doc_hash: str):
     if grade is not None and grade_signature == current_signature:
         st.divider()
 
-        st.metric(
-            "Understanding Score",
-            f"{grade.score} / 10",
-        )
+        score_col, source_col = st.columns([1, 2], gap="medium")
+        with score_col:
+            st.metric(
+                "Understanding score",
+                f"{grade.score} / 10",
+            )
+        with source_col:
+            st.markdown("**Evaluation**")
+            st.caption("Review the strengths and gaps below, then answer the follow-up question to deepen your understanding.")
 
         if grade.source_pages:
             st.caption(

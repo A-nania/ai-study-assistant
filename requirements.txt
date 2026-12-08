@@ -1,4 +1,4 @@
-# Bounded compatibility ranges. Refresh and test dependency pins before releases.
+# Bounded compatibility ranges. This is not a fully resolved lockfile.
 streamlit>=1.40,<2.0
 google-genai>=1.0,<2.0
 pypdf>=5.0,<7.0

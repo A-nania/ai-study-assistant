@@ -6,6 +6,7 @@ import streamlit as st
 from streamlit_agraph import Config, Edge, Node, agraph
 
 from ai import generate_concept_map
+from core.errors import safe_user_message
 from ui import render_page_header
 
 
@@ -29,7 +30,7 @@ def _generate_safely(formatted_text: str) -> bool:
             "Your previous successful map has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 

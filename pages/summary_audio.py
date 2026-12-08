@@ -1,9 +1,11 @@
 
-"""Summary & Audio page: study guide, verified citations, Markdown export, and MP3 recap."""
+"""StudyLab Summary & Audio page with page-verified citations and MP3 recap."""
 
 import html
 
 import streamlit as st
+
+from core.errors import safe_user_message
 
 from ai import generate_audio_recap, generate_summary, verify_quote_in_page
 from ui import render_page_header
@@ -76,7 +78,7 @@ def _generate_summary_safely(
 
     except Exception as err:
         st.session_state["summary_generation_error"] = str(err)
-        st.error(f"Summary generation failed: {err}")
+        st.error(f"Summary generation failed: {safe_user_message(err)}")
 
         if "summary" in st.session_state:
             st.info("Your previously generated summary has been preserved.")
@@ -108,7 +110,7 @@ def _generate_audio_safely(
 
     except Exception as err:
         st.session_state["audio_generation_error"] = str(err)
-        st.error(f"Audio generation failed: {err}")
+        st.error(f"Audio generation failed: {safe_user_message(err)}")
 
         if "audio_recap" in st.session_state:
             st.info("Your previously generated audio recap has been preserved.")
@@ -123,7 +125,10 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         doc_loaded=True,
     )
 
-    col1, col2 = st.columns([1.2, 1])
+    st.markdown("#### Build your study guide")
+    st.caption("Generate the written guide and audio recap independently. A successful result stays available if a later attempt fails.")
+
+    col1, col2 = st.columns([1.2, 1], gap="medium")
 
     with col1:
         gen_sum = st.button(
@@ -210,8 +215,9 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
     if "audio_recap" in st.session_state:
         script, audio_bytes = st.session_state["audio_recap"]
 
-        with st.container(border=True):
-            st.markdown("##### :material/headphones: Audio Study Briefing")
+        with st.container():
+            st.markdown("##### :material/headphones: Audio briefing")
+            st.caption("Listen to the key ideas from your document.")
 
             st.audio(audio_bytes, format="audio/mpeg")
 
@@ -236,8 +242,10 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
     if "summary" in st.session_state:
         summary = st.session_state["summary"]
 
+        st.markdown("#### Study guide")
         st.markdown(
-            f'<div class="sf-card">'
+            f'<div class="sf-card sf-summary-overview">'
+            f'<div class="sf-home-eyebrow">DOCUMENT SUMMARY</div>'
             f'<div class="sf-card-title">{html.escape(summary.title)}</div>'
             f'<div class="sf-card-body">{html.escape(summary.tldr)}</div>'
             f'</div>',
@@ -267,6 +275,8 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                 ):
                     quote_html = (
                         f'<div class="sf-quote">'
+                        f'<span class="sf-verified-badge">'
+                        f'✓ Verified · Page {term.source_page}</span><br>'
                         f'"{html.escape(term.quote)}"'
                         f'</div>'
                     )
@@ -291,7 +301,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
             for section in summary.sections:
                 with st.expander(
                     f"{section.section_title} · Page {section.source_page}",
-                    expanded=True,
+                    expanded=False,
                 ):
                     for bullet in section.takeaways:
                         st.markdown(f"- {bullet}")
@@ -301,7 +311,11 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                         section.source_page,
                         pages,
                     ):
-                        st.caption(
-                            f'Verified excerpt (Page {section.source_page}): '
-                            f'"{section.quote}"'
+                        st.markdown(
+                            f'<div class="sf-quote">'
+                            f'<span class="sf-verified-badge">'
+                            f'✓ Verified · Page {section.source_page}</span><br>'
+                            f'"{html.escape(section.quote)}"'
+                            f'</div>',
+                            unsafe_allow_html=True,
                         )

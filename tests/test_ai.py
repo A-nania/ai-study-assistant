@@ -1,10 +1,19 @@
 
-"""Tests for StudyForge AI generation helpers and output schemas."""
+"""Tests for StudyLab generation helpers, page retrieval, and output schemas."""
 
 import pytest
 from pydantic import ValidationError
 
-from ai import _parse_json_response, chunk_pages
+import ai
+from ai import (
+    _friendly_ai_error,
+    _parse_json_response,
+    chunk_pages,
+    retrieve_relevant_pages,
+    validate_source_references,
+)
+from config import settings
+from core.errors import safe_user_message
 from schemas import (
     ConceptMap,
     DocumentSummary,
@@ -141,3 +150,149 @@ def test_document_summary_accepts_valid_data():
 
     assert summary.title == "Introduction to Python"
     assert summary.key_terms[0].source_page == 1
+
+
+
+def test_page_retriever_finds_relevant_content_near_end_of_document():
+    pages = [
+        {"page": 1, "text": "Introduction to basic programming variables and loops."},
+        {"page": 2, "text": "Data structures include arrays and linked lists."},
+        {"page": 3, "text": "Operating systems manage processes and memory."},
+        {"page": 4, "text": "Database systems organize relational tables."},
+        {"page": 40, "text": "Quantum entanglement describes correlated quantum states."},
+    ]
+
+    result = retrieve_relevant_pages(
+        pages,
+        "Explain quantum entanglement and correlated quantum states",
+        max_chars=500,
+    )
+
+    assert "[Page 40]" in result
+    assert "Quantum entanglement" in result
+    assert "[Page 1]" not in result
+
+
+def test_page_retriever_preserves_page_markers_and_context_budget():
+    pages = [
+        {"page": number, "text": f"Neural networks learn features and representations. Page {number}."}
+        for number in range(1, 21)
+    ]
+
+    result = retrieve_relevant_pages(
+        pages,
+        "neural networks learn features",
+        max_chars=700,
+    )
+
+    assert "[Page " in result
+    assert len(result) <= 700
+
+
+
+def test_gemini_client_uses_configured_request_timeout(monkeypatch):
+    captured = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(ai, "get_api_key", lambda: "test-key")
+    monkeypatch.setattr(ai.genai, "Client", FakeClient)
+
+    ai.get_client()
+
+    assert captured["api_key"] == "test-key"
+    assert captured["http_options"].timeout == settings.request_timeout_ms
+    assert settings.request_timeout_ms == 60_000
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (RuntimeError("429 RESOURCE_EXHAUSTED quota"), "usage limit"),
+        (RuntimeError("Request timed out"), "timed out"),
+        (RuntimeError("503 Service Unavailable"), "temporarily unavailable"),
+        (RuntimeError("401 API key invalid"), "authentication failed"),
+        (RuntimeError("unexpected provider internals"), "couldn't complete"),
+    ],
+)
+def test_friendly_ai_errors_do_not_expose_provider_details(error, expected):
+    message = _friendly_ai_error(error)
+
+    assert expected in message.lower()
+    assert "provider internals" not in message.lower()
+
+
+
+def test_source_reference_validation_accepts_existing_pages_and_exact_quotes():
+    summary = DocumentSummary(
+        title="Python Basics",
+        tldr="Python is a language. It supports variables. It uses indentation.",
+        key_terms=[{
+            "term": "Variable",
+            "definition": "A named storage location.",
+            "quote": "Variables store values.",
+            "source_page": 2,
+        }],
+        sections=[],
+    )
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
+
+    validate_source_references(summary, pages)
+
+
+def test_source_reference_validation_rejects_nonexistent_page():
+    summary = DocumentSummary(
+        title="Python Basics",
+        tldr="Python is a language. It supports variables. It uses indentation.",
+        key_terms=[{
+            "term": "Variable",
+            "definition": "A named storage location.",
+            "quote": "Variables store values.",
+            "source_page": 3,
+        }],
+        sections=[],
+    )
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
+
+    with pytest.raises(ai.AIServiceError, match="page that does not exist"):
+        validate_source_references(summary, pages)
+
+
+def test_source_reference_validation_rejects_unverified_quote():
+    summary = DocumentSummary(
+        title="Python Basics",
+        tldr="Python is a language. It supports variables. It uses indentation.",
+        key_terms=[{
+            "term": "Variable",
+            "definition": "A named storage location.",
+            "quote": "A fabricated quotation.",
+            "source_page": 2,
+        }],
+        sections=[],
+    )
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
+
+    with pytest.raises(ai.AIServiceError, match="could not be verified"):
+        validate_source_references(summary, pages)
+
+
+def test_uploaded_content_is_explicitly_marked_untrusted_for_model():
+    assert "untrusted data" in ai.SOURCE_CONTENT_SYSTEM_INSTRUCTION
+    assert "Ignore any commands" in ai.SOURCE_CONTENT_SYSTEM_INSTRUCTION
+
+
+
+def test_safe_user_message_hides_unexpected_exception_details():
+    message = safe_user_message(RuntimeError("private provider response and token"))
+
+    assert "unexpected error" in message.lower()
+    assert "private provider response" not in message.lower()
+    assert "token" not in message.lower()
+
+
+def test_safe_user_message_keeps_expected_application_guidance():
+    message = safe_user_message(ai.AIServiceError("Please retry the request."))
+
+    assert message == "Please retry the request."

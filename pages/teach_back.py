@@ -6,6 +6,7 @@ import hashlib
 import streamlit as st
 
 from ai import grade_feynman_explanation, teach_back_chat_stream
+from core.errors import safe_user_message
 from ui import render_page_header
 
 
@@ -38,7 +39,7 @@ def _run_tutor_response(formatted_text: str) -> bool:
             "content": reply,
         })
 
-        st.session_state["chat_history"] = history
+        st.session_state["chat_history"] = history[-40:]
         st.session_state.pop("tutor_pending_prompt", None)
         st.session_state.pop("tutor_generation_error", None)
 
@@ -52,7 +53,7 @@ def _run_tutor_response(formatted_text: str) -> bool:
             "Your question is preserved. Retry when Gemini is available."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -106,7 +107,7 @@ def _grade_safely(
             "has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -119,6 +120,7 @@ def render(formatted_text: str, doc_hash: str):
         doc_loaded=True,
     )
 
+    st.markdown("#### Choose your learning mode")
     mode = st.radio(
         "Mode",
         ["Socratic Tutor Chat", "Feynman: Grade My Explanation"],
@@ -126,8 +128,17 @@ def render(formatted_text: str, doc_hash: str):
         label_visibility="collapsed",
         key="teach_back_mode",
     )
+    st.divider()
 
     if mode == "Socratic Tutor Chat":
+        if st.session_state.pop("tutor_autostart", False):
+            pending_prompt = st.session_state.get("tutor_pending_prompt")
+            if pending_prompt:
+                _run_tutor_response(formatted_text)
+                st.rerun()
+
+        st.markdown("#### Socratic tutor")
+        st.caption("Ask questions, challenge an explanation, or work through a difficult idea one step at a time.")
 
         if "chat_history" not in st.session_state:
             st.session_state["chat_history"] = [
@@ -185,6 +196,7 @@ def render(formatted_text: str, doc_hash: str):
 
             history = st.session_state["chat_history"]
 
+            history = history[-39:]
             history.append({
                 "role": "user",
                 "content": prompt,
@@ -201,7 +213,8 @@ def render(formatted_text: str, doc_hash: str):
 
         return
 
-    st.markdown("#### Feynman Grader")
+    st.markdown("#### Feynman self-test")
+    st.caption("Explain the concept in your own words. The tutor will identify strengths, gaps, and a useful follow-up question.")
 
     topic = st.text_input(
         "Concept or topic",
@@ -265,10 +278,15 @@ def render(formatted_text: str, doc_hash: str):
     if grade is not None and grade_signature == current_signature:
         st.divider()
 
-        st.metric(
-            "Understanding Score",
-            f"{grade.score} / 10",
-        )
+        score_col, source_col = st.columns([1, 2], gap="medium")
+        with score_col:
+            st.metric(
+                "Understanding score",
+                f"{grade.score} / 10",
+            )
+        with source_col:
+            st.markdown("**Evaluation**")
+            st.caption("Review the strengths and gaps below, then answer the follow-up question to deepen your understanding.")
 
         if grade.source_pages:
             st.caption(

@@ -14,11 +14,12 @@ load_dotenv()
 
 @dataclass(frozen=True)
 class Settings:
-    app_name: str = "StudyForge AI"
+    app_name: str = "StudyLab"
     model_id: str = "gemini-3.5-flash-lite"
     max_upload_size_mb: int = 25
     chunk_char_limit: int = 24_000
     max_retries: int = 3
+    request_timeout_ms: int = 60_000
 
 
 settings = Settings()

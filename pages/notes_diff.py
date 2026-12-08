@@ -7,6 +7,7 @@ import html
 import streamlit as st
 
 from ai import compare_notes_to_textbook
+from core.errors import safe_user_message
 from extract import extract_text_from_file, format_pages_for_llm
 from ui import render_page_header
 
@@ -57,7 +58,7 @@ def _run_comparison(
             "Your previous successful report has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -65,8 +66,9 @@ def _render_report(report):
     """Render the structured comparison report."""
     st.divider()
 
+    st.markdown("#### Comparison results")
     st.metric(
-        "Textbook Coverage",
+        "Textbook coverage",
         f"{report.coverage_percent}%",
     )
 
@@ -135,13 +137,16 @@ def render(formatted_text: str, doc_hash: str):
         doc_loaded=True,
     )
 
+    st.markdown("#### Set up your comparison")
+    st.caption("Use notes from the same topic or lecture for the most useful audit.")
+
     col_notes, col_reference = st.columns(
-        [1.3, 1],
+        [1.15, 1],
         gap="large",
     )
 
     with col_notes:
-        st.markdown("##### Your Notes")
+        st.markdown("##### 01 · Your notes")
 
         notes_file = st.file_uploader(
             "Upload notes file (optional)",
@@ -157,7 +162,7 @@ def render(formatted_text: str, doc_hash: str):
         )
 
     with col_reference:
-        st.markdown("##### Official Reference")
+        st.markdown("##### 02 · Textbook reference")
 
         with st.expander(
             "Preview loaded document text",
@@ -184,7 +189,7 @@ def render(formatted_text: str, doc_hash: str):
             ).strip()
 
         except Exception as err:
-            st.error(f"Could not read your notes file: {err}")
+            st.error(f"Could not read your notes file: {safe_user_message(err)}")
             notes_text = ""
 
     current_signature = (
@@ -193,8 +198,9 @@ def render(formatted_text: str, doc_hash: str):
         else None
     )
 
+    st.divider()
     if st.button(
-        "Audit My Notes",
+        "Compare notes with textbook",
         icon=":material/plagiarism:",
         type="primary",
     ):

@@ -1,11 +1,11 @@
-
-streamlit
-google-genai
-pypdf
-python-docx
-pydantic
-numpy
-python-dotenv
-streamlit-agraph
-gTTS
-pytest
+# Bounded compatibility ranges. This is not a fully resolved lockfile.
+streamlit>=1.40,<2.0
+google-genai>=1.0,<2.0
+pypdf>=5.0,<7.0
+python-docx>=1.1,<2.0
+pydantic>=2.8,<3.0
+numpy>=1.26,<3.0
+python-dotenv>=1.0,<2.0
+streamlit-agraph>=0.0.45,<1.0
+gTTS>=2.5,<3.0
+pytest>=8.0,<10.0

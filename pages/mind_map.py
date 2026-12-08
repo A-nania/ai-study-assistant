@@ -6,6 +6,7 @@ import streamlit as st
 from streamlit_agraph import Config, Edge, Node, agraph
 
 from ai import generate_concept_map
+from core.errors import safe_user_message
 from ui import render_page_header
 
 
@@ -29,7 +30,7 @@ def _generate_safely(formatted_text: str) -> bool:
             "Your previous successful map has been preserved."
         )
 
-        st.caption(str(err))
+        st.caption(safe_user_message(err))
         return False
 
 
@@ -91,9 +92,9 @@ def render(doc_hash: str, formatted_text: str):
     cmap = st.session_state["concept_map"]
 
     color_map = {
-        "core": "#578BFA",
-        "method": "#22C55E",
-        "application": "#F59E0B",
+        "core": "#34D399",
+        "method": "#10B981",
+        "application": "#6EE7B7",
     }
 
     valid_ids = {node.id for node in cmap.nodes}
@@ -104,8 +105,8 @@ def render(doc_hash: str, formatted_text: str):
             label=node.label,
             size=24,
             shape="dot",
-            color=color_map.get(node.group, "#578BFA"),
-            font={"color": "#F1F5F9", "size": 14},
+            color=color_map.get(node.group, "#34D399"),
+            font={"color": "#ECECEC", "size": 14},
         )
         for node in cmap.nodes
     ]
@@ -114,16 +115,20 @@ def render(doc_hash: str, formatted_text: str):
         Edge(
             source=edge.source,
             target=edge.target,
-            label=edge.relation,
-            color="#64748B",
-            font={"color": "#94A3B8", "size": 11, "align": "middle"},
+            # Keep relationship text in the list below. Long edge labels
+            # overlap nodes in dense maps, so expose the relation as a tooltip.
+            label="",
+            color="#737980",
+            width=1.5,
         )
         for edge in cmap.edges
         if edge.source in valid_ids and edge.target in valid_ids
     ]
 
+    st.markdown("#### Concept network")
     st.caption(
-        "Blue: Core Concept · Green: Method · Orange: Application"
+        "Emerald: Core concept  ·  Teal: Method  ·  Mint: Application. "
+        "Relationship details are listed below the network."
     )
 
     reset_nudge = (

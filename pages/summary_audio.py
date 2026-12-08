@@ -5,6 +5,8 @@ import html
 
 import streamlit as st
 
+from core.errors import safe_user_message
+
 from ai import generate_audio_recap, generate_summary, verify_quote_in_page
 from ui import render_page_header
 
@@ -76,7 +78,7 @@ def _generate_summary_safely(
 
     except Exception as err:
         st.session_state["summary_generation_error"] = str(err)
-        st.error(f"Summary generation failed: {err}")
+        st.error(f"Summary generation failed: {safe_user_message(err)}")
 
         if "summary" in st.session_state:
             st.info("Your previously generated summary has been preserved.")
@@ -108,7 +110,7 @@ def _generate_audio_safely(
 
     except Exception as err:
         st.session_state["audio_generation_error"] = str(err)
-        st.error(f"Audio generation failed: {err}")
+        st.error(f"Audio generation failed: {safe_user_message(err)}")
 
         if "audio_recap" in st.session_state:
             st.info("Your previously generated audio recap has been preserved.")

@@ -237,7 +237,7 @@ def test_source_reference_validation_accepts_existing_pages_and_exact_quotes():
         }],
         sections=[],
     )
-    pages = [{"page": 2, "text": "Variables store values in a program."}]
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
 
     validate_source_references(summary, pages)
 
@@ -254,7 +254,7 @@ def test_source_reference_validation_rejects_nonexistent_page():
         }],
         sections=[],
     )
-    pages = [{"page": 2, "text": "Variables store values in a program."}]
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
 
     with pytest.raises(ai.AIServiceError, match="page that does not exist"):
         validate_source_references(summary, pages)
@@ -272,7 +272,7 @@ def test_source_reference_validation_rejects_unverified_quote():
         }],
         sections=[],
     )
-    pages = [{"page": 2, "text": "Variables store values in a program."}]
+    pages = [{"page": 2, "text": "Variables store values. In a program."}]
 
     with pytest.raises(ai.AIServiceError, match="could not be verified"):
         validate_source_references(summary, pages)

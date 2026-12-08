@@ -296,3 +296,38 @@ def test_safe_user_message_keeps_expected_application_guidance():
     message = safe_user_message(ai.AIServiceError("Please retry the request."))
 
     assert message == "Please retry the request."
+
+
+
+def test_parse_json_with_intro_and_trailing_text():
+    response = 'Here is the result:\\n{"title": "Networks", "sections": []}\\nHope this helps.'
+    result = _parse_json_response(response)
+
+    assert result["title"] == "Networks"
+
+
+def test_parse_json_with_fence_and_surrounding_text():
+    response = 'Result:\\n```json\\n{"title": "Databases", "sections": []}\\n```'
+    result = _parse_json_response(response)
+
+    assert result["title"] == "Databases"
+
+
+def test_document_summary_allows_missing_optional_quotes():
+    summary = DocumentSummary(
+        title="Introduction to Python",
+        tldr="Python is a programming language. It is widely used. It is beginner-friendly.",
+        key_terms=[{
+            "term": "Variable",
+            "definition": "A named storage location.",
+            "source_page": 1,
+        }],
+        sections=[{
+            "section_title": "Basics",
+            "takeaways": ["Variables hold values."],
+            "source_page": 1,
+        }],
+    )
+
+    assert summary.key_terms[0].quote == ""
+    assert summary.sections[0].quote == ""

@@ -189,6 +189,7 @@ def _generate_text(
     prompt: str,
     *,
     json_mode: bool = False,
+    show_retry_feedback: bool = True,
 ) -> str:
     """
     Generate text with bounded retries.
@@ -233,11 +234,12 @@ def _generate_text(
 
             delay = _retry_delay(attempt)
 
-            _show_retry_feedback(
-                attempt,
-                delay,
-                "generating your study content",
-            )
+            if show_retry_feedback:
+                _show_retry_feedback(
+                    attempt,
+                    delay,
+                    "generating your study content",
+                )
 
             time.sleep(delay)
 
@@ -457,7 +459,11 @@ Rules:
 SOURCE:
 {chunk}
 """
-        return _generate_text(client, prompt)
+        return _generate_text(
+            client,
+            prompt,
+            show_retry_feedback=False,
+        )
 
     # Two concurrent requests reduce the serial wait for long documents while
     # keeping provider pressure modest. executor.map preserves source order.

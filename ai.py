@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+from concurrent.futures import ThreadPoolExecutor
 import json
 import random
 import re
@@ -46,6 +47,7 @@ from schemas import (
 
 MODEL_ID = settings.model_id
 CHUNK_CHAR_LIMIT = settings.chunk_char_limit
+CONTEXT_PREPARATION_WORKERS = 2
 MAX_RETRIES = settings.max_retries
 
 T = TypeVar("T", bound=BaseModel)
@@ -431,9 +433,8 @@ def _prepare_long_context(
             for index in range(0, len(formatted_text), CHUNK_CHAR_LIMIT)
         ]
 
-    notes: list[str] = []
-
-    for index, chunk in enumerate(chunks, start=1):
+    def summarize_chunk(item: tuple[int, str]) -> str:
+        index, chunk = item
         prompt = f"""
 You are preparing detailed study notes from one section of a larger document.
 
@@ -456,8 +457,16 @@ Rules:
 SOURCE:
 {chunk}
 """
+        return _generate_text(client, prompt)
 
-        notes.append(_generate_text(client, prompt))
+    # Two concurrent requests reduce the serial wait for long documents while
+    # keeping provider pressure modest. executor.map preserves source order.
+    worker_count = min(CONTEXT_PREPARATION_WORKERS, len(chunks))
+    with ThreadPoolExecutor(max_workers=worker_count) as executor:
+        notes = list(executor.map(
+            summarize_chunk,
+            enumerate(chunks, start=1),
+        ))
 
     prepared_context = "\n\n".join(notes)
 
@@ -1375,15 +1384,49 @@ STUDENT NOTES:
 # Audio recap
 # ---------------------------------------------------------
 
+def _build_audio_script_from_summary(summary: DocumentSummary) -> str:
+    """Create a concise spoken script from an already-validated study summary."""
+
+    sentences = [
+        f"Let's review {summary.title}.",
+        summary.tldr.strip(),
+    ]
+
+    for term in summary.key_terms[:5]:
+        sentences.append(f"{term.term}: {term.definition}")
+
+    for section in summary.sections[:5]:
+        takeaways = " ".join(section.takeaways[:2])
+        if takeaways:
+            sentences.append(f"{section.section_title}. {takeaways}")
+
+    words = " ".join(part for part in sentences if part).split()
+    if len(words) > 155:
+        words = words[:155]
+
+    script = " ".join(words).strip()
+    if script and script[-1] not in ".!?":
+        script += "."
+    return script
+
+
 def generate_audio_recap(
     formatted_text: str,
+    summary: DocumentSummary | None = None,
 ) -> tuple[str, bytes]:
-    """Generate a spoken recap and convert it to MP3."""
+    """Generate a spoken recap and convert it to MP3.
 
-    client = get_client()
-    source = _prepare_long_context(client, formatted_text)
+    When a validated summary is already available, reuse it to avoid another
+    Gemini request and avoid repeating long-document context preparation.
+    """
 
-    prompt = f"""
+    if summary is not None:
+        script = _build_audio_script_from_summary(summary)
+    else:
+        client = get_client()
+        source = _prepare_long_context(client, formatted_text)
+
+        prompt = f"""
 Write a natural spoken audio recap of this study material.
 
 Requirements:
@@ -1398,7 +1441,7 @@ SOURCE:
 {source}
 """
 
-    script = _generate_text(client, prompt)
+        script = _generate_text(client, prompt)
 
     audio = gTTS(
         text=script,

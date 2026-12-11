@@ -334,6 +334,35 @@ def test_document_summary_allows_missing_optional_quotes():
 
 
 
+
+def test_audio_script_reuses_validated_summary_without_extra_generation():
+    summary = DocumentSummary(
+        title="Introduction to Python",
+        tldr="Python is a programming language. It is widely used. It is beginner-friendly.",
+        key_terms=[
+            {
+                "term": "Variable",
+                "definition": "A named storage location.",
+                "source_page": 1,
+            }
+        ],
+        sections=[
+            {
+                "section_title": "Programming Basics",
+                "takeaways": ["Variables hold values."],
+                "source_page": 1,
+            }
+        ],
+    )
+
+    script = ai._build_audio_script_from_summary(summary)
+
+    assert script.startswith("Let's review Introduction to Python.")
+    assert "A named storage location" in script
+    assert "Variables hold values" in script
+    assert len(script.split()) <= 155
+
+
 def test_generate_structured_retries_invalid_json(monkeypatch):
     responses = iter([
         '{"title": "broken"',

@@ -17,8 +17,14 @@ def _cached_summary(doc_hash: str, formatted_text: str, pages: list[dict]):
 
 
 @st.cache_data(show_spinner=False)
-def _cached_audio_recap(doc_hash: str, formatted_text: str):
-    return generate_audio_recap(formatted_text)
+def _cached_audio_recap(
+    doc_hash: str,
+    formatted_text: str,
+    summary=None,
+    timing_version: str = "audio-timing-v1",
+):
+    # Change this version when timing diagnostics need to bypass older cache entries.
+    return generate_audio_recap(formatted_text, summary=summary)
 
 
 def _summary_to_markdown(summary) -> str:
@@ -87,6 +93,7 @@ def _generate_summary_safely(
 def _generate_audio_safely(
     doc_hash: str,
     formatted_text: str,
+    summary=None,
 ) -> None:
     """Generate audio and preserve any previously successful recap."""
 
@@ -98,6 +105,8 @@ def _generate_audio_safely(
             new_audio = _cached_audio_recap(
                 doc_hash,
                 formatted_text,
+                summary,
+                "audio-timing-v1",
             )
 
             status.update(label="Audio recap ready", state="complete")
@@ -189,6 +198,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
         _generate_audio_safely(
             doc_hash,
             formatted_text,
+            st.session_state.get("summary"),
         )
 
     if st.session_state.get("audio_generation_error"):
@@ -204,6 +214,7 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
                 _generate_audio_safely(
                     doc_hash,
                     formatted_text,
+                    st.session_state.get("summary"),
                 )
             else:
                 st.error(

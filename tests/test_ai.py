@@ -334,6 +334,35 @@ def test_document_summary_allows_missing_optional_quotes():
 
 
 
+
+def test_audio_script_reuses_validated_summary_without_extra_generation():
+    summary = DocumentSummary(
+        title="Introduction to Python",
+        tldr="Python is a programming language. It is widely used. It is beginner-friendly.",
+        key_terms=[
+            {
+                "term": "Variable",
+                "definition": "A named storage location.",
+                "source_page": 1,
+            }
+        ],
+        sections=[
+            {
+                "section_title": "Programming Basics",
+                "takeaways": ["Variables hold values."],
+                "source_page": 1,
+            }
+        ],
+    )
+
+    script = ai._build_audio_script_from_summary(summary)
+
+    assert script.startswith("Let's review Introduction to Python.")
+    assert "A named storage location" in script
+    assert "Variables hold values" in script
+    assert len(script.split()) <= 155
+
+
 def test_generate_structured_retries_invalid_json(monkeypatch):
     responses = iter([
         '{"title": "broken"',
@@ -357,3 +386,34 @@ def test_generate_structured_retries_invalid_json(monkeypatch):
     assert result.title == "Python"
     assert len(calls) == 2
     assert "previous response could not be parsed" in calls[1]
+
+
+def test_generate_audio_recap_logs_separate_stage_timings(monkeypatch, caplog):
+    class FakeTTS:
+        def __init__(self, **kwargs):
+            assert kwargs["text"] == "A short test script."
+
+        def write_to_fp(self, buffer):
+            buffer.write(b"fake-mp3-audio")
+
+    monkeypatch.setattr(
+        ai,
+        "_build_audio_script_from_summary",
+        lambda summary: "A short test script.",
+    )
+    monkeypatch.setattr(ai, "gTTS", FakeTTS)
+
+    with caplog.at_level("INFO", logger="ai"):
+        script, audio_bytes = ai.generate_audio_recap(
+            "unused source text",
+            summary=object(),
+        )
+
+    assert script == "A short test script."
+    assert audio_bytes == b"fake-mp3-audio"
+    assert "Audio recap timing" in caplog.text
+    assert "script_generation=" in caplog.text
+    assert "text_to_speech=" in caplog.text
+    assert "total=" in caplog.text
+    assert "source=validated_summary" in caplog.text
+

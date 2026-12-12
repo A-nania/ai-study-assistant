@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 from concurrent.futures import ThreadPoolExecutor
 import json
 import random
@@ -43,6 +44,9 @@ from schemas import (
     FlashcardSet,
     NotesDiffReport,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 MODEL_ID = settings.model_id
@@ -1420,19 +1424,25 @@ def generate_audio_recap(
     formatted_text: str,
     summary: DocumentSummary | None = None,
 ) -> tuple[str, bytes]:
-    """Generate a spoken recap and convert it to MP3.
+    """Generate a spoken recap and log each stage's elapsed time.
 
     When a validated summary is already available, reuse it to avoid another
     Gemini request and avoid repeating long-document context preparation.
+    Timing is logged to the terminal so slow provider stages can be identified.
     """
 
-    if summary is not None:
-        script = _build_audio_script_from_summary(summary)
-    else:
-        client = get_client()
-        source = _prepare_long_context(client, formatted_text)
+    total_started = time.perf_counter()
+    script_started = time.perf_counter()
+    script_source = "validated_summary" if summary is not None else "gemini"
 
-        prompt = f"""
+    try:
+        if summary is not None:
+            script = _build_audio_script_from_summary(summary)
+        else:
+            client = get_client()
+            source = _prepare_long_context(client, formatted_text)
+
+            prompt = f"""
 Write a natural spoken audio recap of this study material.
 
 Requirements:
@@ -1447,15 +1457,46 @@ SOURCE:
 {source}
 """
 
-        script = _generate_text(client, prompt)
+            script = _generate_text(client, prompt)
+    except Exception:
+        logger.exception(
+            "Audio recap failed during script generation after %.2f seconds.",
+            time.perf_counter() - script_started,
+        )
+        raise
 
-    audio = gTTS(
-        text=script,
-        lang="en",
-        slow=False,
+    script_seconds = time.perf_counter() - script_started
+    tts_started = time.perf_counter()
+
+    try:
+        audio = gTTS(
+            text=script,
+            lang="en",
+            slow=False,
+        )
+
+        buffer = io.BytesIO()
+        audio.write_to_fp(buffer)
+        audio_bytes = buffer.getvalue()
+    except Exception:
+        logger.exception(
+            "Audio recap failed during text-to-speech after %.2f seconds.",
+            time.perf_counter() - tts_started,
+        )
+        raise
+
+    tts_seconds = time.perf_counter() - tts_started
+    total_seconds = time.perf_counter() - total_started
+
+    logger.info(
+        "Audio recap timing | script_generation=%.2fs | text_to_speech=%.2fs "
+        "| total=%.2fs | script_words=%d | source=%s | audio_bytes=%d",
+        script_seconds,
+        tts_seconds,
+        total_seconds,
+        len(script.split()),
+        script_source,
+        len(audio_bytes),
     )
 
-    buffer = io.BytesIO()
-    audio.write_to_fp(buffer)
-
-    return script, buffer.getvalue()
+    return script, audio_bytes

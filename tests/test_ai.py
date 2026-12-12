@@ -386,3 +386,34 @@ def test_generate_structured_retries_invalid_json(monkeypatch):
     assert result.title == "Python"
     assert len(calls) == 2
     assert "previous response could not be parsed" in calls[1]
+
+
+def test_generate_audio_recap_logs_separate_stage_timings(monkeypatch, caplog):
+    class FakeTTS:
+        def __init__(self, **kwargs):
+            assert kwargs["text"] == "A short test script."
+
+        def write_to_fp(self, buffer):
+            buffer.write(b"fake-mp3-audio")
+
+    monkeypatch.setattr(
+        ai,
+        "_build_audio_script_from_summary",
+        lambda summary: "A short test script.",
+    )
+    monkeypatch.setattr(ai, "gTTS", FakeTTS)
+
+    with caplog.at_level("INFO", logger="ai"):
+        script, audio_bytes = ai.generate_audio_recap(
+            "unused source text",
+            summary=object(),
+        )
+
+    assert script == "A short test script."
+    assert audio_bytes == b"fake-mp3-audio"
+    assert "Audio recap timing" in caplog.text
+    assert "script_generation=" in caplog.text
+    assert "text_to_speech=" in caplog.text
+    assert "total=" in caplog.text
+    assert "source=validated_summary" in caplog.text
+

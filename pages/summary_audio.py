@@ -17,7 +17,13 @@ def _cached_summary(doc_hash: str, formatted_text: str, pages: list[dict]):
 
 
 @st.cache_data(show_spinner=False)
-def _cached_audio_recap(doc_hash: str, formatted_text: str, summary=None):
+def _cached_audio_recap(
+    doc_hash: str,
+    formatted_text: str,
+    summary=None,
+    timing_version: str = "audio-timing-v1",
+):
+    # Change this version when timing diagnostics need to bypass older cache entries.
     return generate_audio_recap(formatted_text, summary=summary)
 
 
@@ -100,6 +106,7 @@ def _generate_audio_safely(
                 doc_hash,
                 formatted_text,
                 summary,
+                "audio-timing-v1",
             )
 
             status.update(label="Audio recap ready", state="complete")

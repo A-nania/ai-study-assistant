@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
 
@@ -59,44 +60,38 @@ Rules:
 - Give the student a concise answer and explain useful next steps.
 - If the document does not contain the requested information, say so.
 - You may answer general academic questions without using a tool.
+- When a quiz tool returns questions, include the actual questions
+  and answer options in your final response.
+- Never reveal quiz answers or explanations unless the student asks
+  to see them.
+- Never grade a quiz or invent a score. The application grades quizzes.
 """
 
 
 def _get_error_code(error: Exception) -> int | None:
     """Extract an HTTP-style status code when the SDK exposes one."""
-
     for attribute in ("code", "status_code"):
         value = getattr(error, attribute, None)
-
         if isinstance(value, int):
             return value
-
     return None
 
 
 def _is_retryable_error(error: Exception) -> bool:
-    """Identify temporary API failures that may succeed on another attempt."""
-
+    """Identify temporary API failures."""
     code = _get_error_code(error)
-
     if code in RETRYABLE_STATUS_CODES:
         return True
 
     message = str(error).upper()
-
-    if any(marker in message for marker in RETRYABLE_ERROR_MARKERS):
-        return True
-
-    return False
+    return any(marker in message for marker in RETRYABLE_ERROR_MARKERS)
 
 
 def _generate_with_retry(client, **kwargs):
-    """Call Gemini and retry only temporary API failures."""
-
+    """Call Gemini and retry temporary API failures."""
     for attempt in range(MAX_API_ATTEMPTS):
         try:
             return client.models.generate_content(**kwargs)
-
         except Exception as error:
             is_last_attempt = attempt == MAX_API_ATTEMPTS - 1
 
@@ -109,7 +104,6 @@ def _generate_with_retry(client, **kwargs):
                 raise
 
             delay = RETRY_DELAYS[attempt]
-
             logger.warning(
                 "Temporary Gemini failure. Retrying in %s seconds "
                 "(attempt %s/%s). Error: %s",
@@ -118,7 +112,6 @@ def _generate_with_retry(client, **kwargs):
                 MAX_API_ATTEMPTS,
                 safe_user_message(error),
             )
-
             time.sleep(delay)
 
     raise RuntimeError("Gemini request failed unexpectedly.")
@@ -126,7 +119,6 @@ def _generate_with_retry(client, **kwargs):
 
 def _build_tool() -> types.Tool:
     """Declare the functions Gemini is allowed to request."""
-
     declarations = [
         types.FunctionDeclaration(
             name="search_material",
@@ -152,10 +144,7 @@ def _build_tool() -> types.Tool:
                 "Get basic information about the currently uploaded document, "
                 "including its filename, page count, and word count."
             ),
-            parameters_json_schema={
-                "type": "object",
-                "properties": {},
-            },
+            parameters_json_schema={"type": "object", "properties": {}},
         ),
         types.FunctionDeclaration(
             name="generate_quiz",
@@ -184,26 +173,19 @@ def _build_tool() -> types.Tool:
             },
         ),
     ]
-
     return types.Tool(function_declarations=declarations)
 
 
-def _search_material(
-    query: str,
-    pages: list[dict],
-) -> dict[str, Any]:
-    """Search the active document using StudyLab's existing retriever."""
-
+def _search_material(query: str, pages: list[dict]) -> dict[str, Any]:
+    """Search the active document."""
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Enter a topic or question to search for.")
 
     query = query.strip()
-
     if len(query) > MAX_QUERY_LENGTH:
         raise ValueError(
             f"Search queries must be {MAX_QUERY_LENGTH} characters or fewer."
         )
-
     if not pages:
         raise ValueError("Upload a document before searching its material.")
 
@@ -212,18 +194,13 @@ def _search_material(
         query,
         max_chars=RETRIEVAL_CHAR_LIMIT,
     )
-
     if not passages.strip():
         return {
             "found": False,
             "message": "No readable passages were found in the document.",
         }
 
-    return {
-        "found": True,
-        "query": query,
-        "passages": passages,
-    }
+    return {"found": True, "query": query, "passages": passages}
 
 
 def _get_document_overview(
@@ -232,7 +209,6 @@ def _get_document_overview(
     word_count: int,
 ) -> dict[str, Any]:
     """Return metadata for the active document."""
-
     if not pages:
         raise ValueError("There is no active document.")
 
@@ -249,23 +225,18 @@ def _generate_document_quiz(
     arguments: dict[str, Any],
 ) -> dict[str, Any]:
     """Validate quiz arguments and call the existing quiz generator."""
-
     count = arguments.get("num_questions", 5)
     difficulty = arguments.get("difficulty", "Medium")
     focus_topics = arguments.get("focus_topics", [])
 
     if isinstance(count, bool) or not isinstance(count, int):
         raise ValueError("The number of questions must be a whole number.")
-
     if not 1 <= count <= 20:
         raise ValueError("Choose between 1 and 20 questions.")
-
     if difficulty not in {"Easy", "Medium", "Hard"}:
         raise ValueError("Difficulty must be Easy, Medium, or Hard.")
-
     if not isinstance(focus_topics, list):
         raise ValueError("Focus topics must be provided as a list.")
-
     if len(focus_topics) > 10 or not all(
         isinstance(topic, str) and 0 < len(topic.strip()) <= 100
         for topic in focus_topics
@@ -279,7 +250,6 @@ def _generate_document_quiz(
         focus_topics=focus_topics or None,
         pages=pages,
     )
-
     return quiz.model_dump(mode="json")
 
 
@@ -290,7 +260,6 @@ def _build_tool_registry(
     word_count: int,
 ) -> dict[str, Any]:
     """Build the allowlisted tools for the active document."""
-
     return {
         "search_material": lambda args: _search_material(
             query=args.get("query", ""),
@@ -314,13 +283,10 @@ def _execute_tool(
     arguments: dict[str, Any],
     registry: dict[str, Any],
 ) -> dict[str, Any]:
-    """Execute one registered tool and return its result."""
-
+    """Execute one registered tool."""
     function = registry.get(name)
-
     if function is None:
         return {"error": f"Tool '{name}' is not available."}
-
     if not isinstance(arguments, dict):
         return {"error": "Tool arguments must be an object."}
 
@@ -335,13 +301,11 @@ def _history_to_contents(
     history: list[dict[str, str]],
 ) -> list[types.Content]:
     """Convert session history into Gemini conversation content."""
-
     contents: list[types.Content] = []
 
     for message in history[-20:]:
         role = message.get("role")
         message_text = message.get("content", "")
-
         if role not in {"user", "model"} or not message_text:
             continue
 
@@ -351,8 +315,351 @@ def _history_to_contents(
                 parts=[types.Part.from_text(text=message_text)],
             )
         )
-
     return contents
+
+
+def _format_quiz_for_student(quiz: dict[str, Any]) -> str:
+    """Format quiz questions without revealing answers."""
+    questions = quiz.get("questions", [])
+    if not isinstance(questions, list) or not questions:
+        return ""
+
+    lines = [
+        "## Your quiz",
+        "",
+        "Here are the questions generated from your document.",
+        "Choose your answers before asking me to reveal the answer key.",
+        "",
+    ]
+    displayed = 0
+
+    for question in questions:
+        if not isinstance(question, dict):
+            continue
+        question_text = question.get("question")
+        if not isinstance(question_text, str) or not question_text.strip():
+            continue
+
+        options = question.get("options", [])
+        if not isinstance(options, list):
+            options = []
+
+        displayed += 1
+        lines.append(f"**{displayed}. {question_text.strip()}**")
+
+        for option_index, option in enumerate(options):
+            if isinstance(option, str):
+                option_text = option
+            elif isinstance(option, dict):
+                option_text = option.get("text", "")
+            else:
+                continue
+
+            if isinstance(option_text, str) and option_text.strip():
+                label = chr(65 + option_index)
+                lines.append(f"- **{label}.** {option_text.strip()}")
+
+        source_page = question.get("source_page")
+        if isinstance(source_page, int) and source_page > 0:
+            lines.append(f"<small>Source: page {source_page}</small>")
+        lines.append("")
+
+    if not displayed:
+        return ""
+
+    lines.append("When you're finished, send me your answers.")
+    return "\n".join(lines)
+
+
+def _successful_quizzes(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collect successfully generated quiz results."""
+    quizzes = []
+
+    for action in actions:
+        if action.get("tool") != "Generate Quiz":
+            continue
+
+        result = action.get("result", {})
+        if not isinstance(result, dict) or "error" in result:
+            continue
+
+        quiz = result.get("result")
+        if (
+            isinstance(quiz, dict)
+            and isinstance(quiz.get("questions"), list)
+            and quiz["questions"]
+        ):
+            quizzes.append(quiz)
+
+    return quizzes
+
+
+def _ensure_quiz_in_reply(
+    reply: str,
+    actions: list[dict[str, Any]],
+) -> str:
+    """Ensure generated quiz questions reach the student."""
+    quizzes = _successful_quizzes(actions)
+    if not quizzes:
+        return reply
+
+    missing_quizzes = []
+
+    for quiz in quizzes:
+        required_text = []
+
+        for question in quiz.get("questions", []):
+            if not isinstance(question, dict):
+                continue
+
+            question_text = question.get("question")
+            if isinstance(question_text, str) and question_text.strip():
+                required_text.append(question_text.strip())
+
+            options = question.get("options", [])
+            if isinstance(options, list):
+                for option in options:
+                    if isinstance(option, str):
+                        required_text.append(option.strip())
+                    elif isinstance(option, dict):
+                        option_text = option.get("text")
+                        if isinstance(option_text, str):
+                            required_text.append(option_text.strip())
+
+        if required_text and not all(
+            item and item.casefold() in reply.casefold()
+            for item in required_text
+        ):
+            missing_quizzes.append(quiz)
+
+    if not missing_quizzes:
+        return reply
+
+    logger.warning("Restoring quiz content omitted from the agent's reply.")
+    sections = [
+        _format_quiz_for_student(quiz)
+        for quiz in missing_quizzes
+    ]
+    sections = [section for section in sections if section]
+    if not sections:
+        return reply
+
+    quiz_content = "\n\n".join(sections)
+    return f"{reply.strip()}\n\n{quiz_content}" if reply.strip() else quiz_content
+
+
+def _parse_quiz_answers(
+    message: str,
+    question_count: int,
+) -> list[str] | None:
+    """Parse likely quiz answers, including a single-letter answer."""
+    stripped = message.strip()
+    if not stripped:
+        return None
+
+    # Separated answers: A, B, C, D or A B C D.
+    if re.search(r"[\s,;]", stripped):
+        tokens = [
+            token
+            for token in re.split(r"[\s,;]+", stripped)
+            if token
+        ]
+        if tokens and all(
+            len(token) == 1 and token.isalpha()
+            for token in tokens
+        ):
+            return [token.upper() for token in tokens]
+        return None
+
+    # A single answer such as "D" must be accepted.
+    if len(stripped) == 1 and stripped.isalpha():
+        letter = stripped.upper()
+        return [letter] if letter in "ABCD" else None
+
+    # Compact answers such as ABCD, ABCDA, or ABCDAB.
+    if not stripped.isalpha():
+        return None
+
+    compact = stripped.upper()
+
+    # Support extra answers so they can be explicitly rejected.
+    if len(compact) > max(question_count + 5, 20):
+        return None
+
+    valid_letters = sum(letter in "ABCD" for letter in compact)
+    if len(compact) >= 2 and valid_letters / len(compact) >= 0.7:
+        return list(compact)
+
+    return None
+
+
+def _grade_quiz_submission(
+    message: str,
+    quiz: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Grade answers against the stored answer key."""
+    questions = quiz.get("questions", [])
+    if not isinstance(questions, list) or not questions:
+        return None
+
+    answers = _parse_quiz_answers(message, len(questions))
+    if answers is None:
+        return None
+
+    question_count = len(questions)
+
+    invalid_answers = [
+        answer for answer in answers
+        if answer not in {"A", "B", "C", "D"}
+    ]
+    if invalid_answers:
+        return {
+            "status": "invalid",
+            "reply": (
+                "Your submission contains invalid answer(s): "
+                f"{', '.join(invalid_answers)}. Use only A, B, C, or D."
+            ),
+        }
+
+    if len(answers) < question_count:
+        missing = question_count - len(answers)
+        return {
+            "status": "incomplete",
+            "reply": (
+                f"You submitted {len(answers)} of {question_count} answers. "
+                f"{missing} answer(s) are still missing. "
+                "Please submit all answers before I grade the quiz. "
+                "Example: `A, B, C, D, A`."
+            ),
+        }
+
+    if len(answers) > question_count:
+        return {
+            "status": "extra",
+            "reply": (
+                f"This quiz has {question_count} questions, but you submitted "
+                f"{len(answers)} answers. Please send exactly "
+                f"{question_count} answers."
+            ),
+        }
+
+    score = 0
+    results = []
+
+    for index, (answer, question) in enumerate(
+        zip(answers, questions),
+        start=1,
+    ):
+        if not isinstance(question, dict):
+            return {
+                "status": "invalid_quiz",
+                "reply": (
+                    "I couldn't safely grade this quiz because one question "
+                    "has invalid data. Please generate a new quiz."
+                ),
+            }
+
+        correct_index = question.get("correct_index")
+        options = question.get("options", [])
+
+        if (
+            isinstance(correct_index, bool)
+            or not isinstance(correct_index, int)
+            or not 0 <= correct_index < 4
+            or not isinstance(options, list)
+            or len(options) != 4
+        ):
+            return {
+                "status": "invalid_quiz",
+                "reply": (
+                    "I couldn't safely grade this quiz because its answer key "
+                    "is incomplete or invalid. Please generate a new quiz."
+                ),
+            }
+
+        correct_letter = "ABCD"[correct_index]
+        is_correct = answer == correct_letter
+        if is_correct:
+            score += 1
+
+        results.append(
+            {
+                "number": index,
+                "question": question.get("question", ""),
+                "student_answer": answer,
+                "correct_answer": correct_letter,
+                "correct_option": options[correct_index],
+                "is_correct": is_correct,
+                "explanation": question.get("explanation", ""),
+                "source_page": question.get("source_page"),
+            }
+        )
+
+    percentage = round(score / question_count * 100)
+    lines = [
+        f"## Your quiz result: {score}/{question_count}",
+        "",
+        f"You scored **{score}/{question_count} ({percentage}%)**.",
+        "",
+    ]
+
+    for item in results:
+        status = "Correct" if item["is_correct"] else "Incorrect"
+        lines.append(f"**Question {item['number']}: {status}**")
+        lines.append(f"Your answer: **{item['student_answer']}**")
+        lines.append(
+            f"Correct answer: **{item['correct_answer']}** "
+            f"({item['correct_option']})"
+        )
+
+        if item["explanation"]:
+            lines.append(str(item["explanation"]))
+
+        if isinstance(item["source_page"], int) and item["source_page"] > 0:
+            lines.append(f"Source: page {item['source_page']}")
+        lines.append("")
+
+    completed_result = {
+        "status": "graded",
+        "score": score,
+        "total": question_count,
+        "percentage": percentage,
+        "answers": answers,
+        "results": results,
+        "reply": "\n".join(lines).strip(),
+    }
+
+    return {
+        "status": "graded",
+        "reply": completed_result["reply"],
+        "completed_result": completed_result,
+    }
+
+
+def _is_result_follow_up(message: str) -> bool:
+    """Identify requests asking about a previously completed quiz."""
+    text = message.casefold()
+    patterns = (
+        r"\b(my )?(grade|grading|score|result|results|mark|marks)\b",
+        r"\bhow did i do\b",
+        r"\bwhere can i see (it|my grade|my score|the result)\b",
+        r"\bshow (me )?(my )?(quiz )?(result|grade|score|answers)\b",
+        r"\breview (my )?(quiz|answers|result)\b",
+    )
+    return any(re.search(pattern, text) for pattern in patterns)
+
+
+def _append_turn(
+    history: list[dict[str, str]],
+    user_message: str,
+    reply: str,
+) -> list[dict[str, str]]:
+    """Append one exchange and limit stored conversation history."""
+    updated = history + [
+        {"role": "user", "content": user_message},
+        {"role": "model", "content": reply},
+    ]
+    return updated[-40:]
 
 
 def run_agent(
@@ -363,19 +670,53 @@ def run_agent(
     file_name: str = "",
     word_count: int = 0,
     client=None,
+    active_quiz: dict[str, Any] | None = None,
+    last_quiz_result: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run one agent turn."""
-
+    """Run one agent turn, handling quiz grading and result retrieval locally."""
     user_message = (user_message or "").strip()
 
     if not user_message:
         raise ValueError("Enter a message before sending.")
-
     if len(user_message) > 4_000:
         raise ValueError("Messages must be 4,000 characters or fewer.")
 
     history = list(history or [])
     actions: list[dict[str, Any]] = []
+
+    # Grade active quiz submissions locally, without asking Gemini.
+    if active_quiz:
+        grading = _grade_quiz_submission(user_message, active_quiz)
+
+        if grading is not None:
+            reply = grading["reply"]
+            completed_result = grading.get("completed_result")
+
+            return {
+                "reply": reply,
+                "history": _append_turn(history, user_message, reply),
+                "actions": actions,
+                "active_quiz": (
+                    None if completed_result else active_quiz
+                ),
+                "last_quiz_result": (
+                    completed_result if completed_result else last_quiz_result
+                ),
+            }
+
+    # Retrieve the saved result rather than asking Gemini to grade again.
+    if last_quiz_result and _is_result_follow_up(user_message):
+        reply = last_quiz_result.get(
+            "reply",
+            "Your completed quiz result is unavailable.",
+        )
+        return {
+            "reply": reply,
+            "history": _append_turn(history, user_message, reply),
+            "actions": actions,
+            "active_quiz": active_quiz,
+            "last_quiz_result": last_quiz_result,
+        }
 
     if client is None:
         client = get_client()
@@ -415,22 +756,25 @@ def run_agent(
 
         if not function_calls:
             reply = (response.text or "").strip()
-
             if not reply:
                 reply = (
                     "I couldn't produce a response. Please try asking "
                     "your question again."
                 )
 
-            updated_history = history + [
-                {"role": "user", "content": user_message},
-                {"role": "model", "content": reply},
-            ]
+            reply = _ensure_quiz_in_reply(reply, actions)
+            generated_quizzes = _successful_quizzes(actions)
+
+            if generated_quizzes:
+                active_quiz = generated_quizzes[-1]
+                last_quiz_result = None
 
             return {
                 "reply": reply,
-                "history": updated_history[-40:],
+                "history": _append_turn(history, user_message, reply),
                 "actions": actions,
+                "active_quiz": active_quiz,
+                "last_quiz_result": last_quiz_result,
             }
 
         if not response.candidates or not response.candidates[0].content:
@@ -438,9 +782,7 @@ def run_agent(
                 "The AI returned a tool request without a valid response."
             )
 
-        # Preserve Gemini's original function-call message.
         contents.append(response.candidates[0].content)
-
         function_response_parts = []
 
         for call in function_calls:
@@ -448,36 +790,33 @@ def run_agent(
             name = call.name or "unknown_tool"
 
             if tool_calls_used > MAX_TOOL_CALLS:
-                result = {
+                tool_result = {
                     "error": (
                         "The agent reached its tool-call limit for this "
                         "message. Continue with the information already gathered."
                     )
                 }
             else:
-                arguments = dict(call.args or {})
-
-                result = _execute_tool(
+                tool_result = _execute_tool(
                     name=name,
-                    arguments=arguments,
+                    arguments=dict(call.args or {}),
                     registry=registry,
                 )
 
             actions.append(
                 {
                     "tool": name.replace("_", " ").title(),
-                    "result": result,
+                    "result": tool_result,
                 }
             )
 
             function_response_parts.append(
                 types.Part.from_function_response(
                     name=name,
-                    response=result,
+                    response=tool_result,
                 )
             )
 
-        # Gemini function responses use the user role.
         contents.append(
             types.Content(
                 role="user",
@@ -487,16 +826,19 @@ def run_agent(
 
     fallback = (
         "I reached the maximum number of reasoning steps for this request. "
-        "Please narrow the request or ask me to continue."
+        "Here is the information I was able to retrieve."
     )
+    fallback = _ensure_quiz_in_reply(fallback, actions)
 
-    updated_history = history + [
-        {"role": "user", "content": user_message},
-        {"role": "model", "content": fallback},
-    ]
+    generated_quizzes = _successful_quizzes(actions)
+    if generated_quizzes:
+        active_quiz = generated_quizzes[-1]
+        last_quiz_result = None
 
     return {
         "reply": fallback,
-        "history": updated_history[-40:],
+        "history": _append_turn(history, user_message, fallback),
         "actions": actions,
+        "active_quiz": active_quiz,
+        "last_quiz_result": last_quiz_result,
     }

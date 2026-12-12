@@ -19,6 +19,7 @@ DOCUMENT_KEYS = (
     "word_count",
 )
 
+
 STUDY_OUTPUT_KEYS = (
     "summary",
     "concept_map",
@@ -54,6 +55,11 @@ STUDY_OUTPUT_KEYS = (
     "concept_map_generation_error",
     "graph_reset_count",
     "_studylab_context_cache",
+
+    # Agent Mode state
+    "agent_chat_history",
+    "agent_document_hash",
+    "agent_last_actions",
 )
 
 

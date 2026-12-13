@@ -1,49 +1,93 @@
 # StudyLab
 
-StudyLab is an AI-powered study workspace built with **Streamlit**, **Google Gemini**, and **Pydantic**. It turns uploaded course material into structured study tools designed to support active recall and deeper understanding.
+**StudyLab** is an AI-powered study workspace that turns course documents into structured learning activities. Upload a PDF, DOCX, or TXT file, then use summaries, concept maps, tutoring, quizzes, flashcards, and a tool-using AI agent to study the material.
+
+**Live app:** https://anania-study-ai.streamlit.app/  
+**Repository:** https://github.com/A-nania/ai-study-assistant
+
+## Why StudyLab?
+
+Students often have to move between lecture notes, textbooks, summaries, flashcard apps, and general-purpose chatbots. StudyLab brings several document-grounded study workflows into one interface. Its goal is not to replace reading or instructors, but to help students understand, retrieve, and test knowledge from their own course material.
 
 ## Features
 
-- **Summary & Audio:** Structured study guides with source-page references, exact-quote verification, and an audio recap.
-- **Concept Mind Map:** Visualizes concepts and their relationships.
-- **Teach-Back Tutor:** Socratic tutoring chat and a Feynman-style explanation grader.
-- **Notes vs. Textbook:** Compares personal notes against source material to identify gaps and misconceptions.
-- **Quiz & Flashcards:** Validated multiple-choice quizzes, weak-topic practice, and Anki CSV export.
+| Feature | What it does |
+|---|---|
+| **Summary & Audio** | Creates a structured study guide with page references and an optional spoken recap. |
+| **Concept Mind Map** | Extracts key concepts and their relationships into a visual map. |
+| **Teach-Back Tutor** | Supports Socratic tutoring and evaluates student explanations using a Feynman-style rubric. |
+| **Notes vs. Textbook** | Compares student notes with the uploaded source to identify missing concepts and possible misconceptions. |
+| **Quiz & Flashcards** | Generates validated multiple-choice quizzes and flashcards, supports weak-topic practice, and exports flashcards as Anki-compatible CSV. |
+| **Agent Mode** | Interprets a request, decides whether a tool is needed, and can search the document, inspect document metadata, or generate a quiz. Quiz submissions are graded by application code against the stored answer key. |
 
-## Project Structure
+## Technology
 
-```text
-ai-study-assistant/
-├── .github/workflows/ci.yml
-├── .streamlit/config.toml
-├── app.py
-├── ai.py
-├── config.py
-├── extract.py
-├── schemas.py
-├── state.py
-├── ui.py
-├── core/
-├── pages/
-├── tests/
-├── requirements.txt
-└── .env.example
+- **Python** for application logic.
+- **Streamlit** for the interactive web application and session-based state.
+- **Google Gemini** through the Google GenAI SDK for language generation and function calling.
+- **Pydantic** for validating structured AI outputs.
+- **NumPy** for lightweight TF-IDF page retrieval and cosine-similarity ranking.
+- **pypdf** and **python-docx** for PDF and Word text extraction.
+- **gTTS** for text-to-speech audio recaps.
+- **pytest** and **GitHub Actions** for automated tests and continuous integration.
+
+## How it works
+
+1. A student uploads a PDF, DOCX, or TXT file (maximum 25 MB).
+2. StudyLab extracts text and retains page markers where the source format provides usable page boundaries.
+3. The extracted document is stored in Streamlit session state and identified with a content hash.
+4. A study feature prepares relevant document context and sends a task-specific prompt to Gemini.
+5. Pydantic validates structured responses before the interface displays them. Page references are checked against extracted pages, and summary quotations are checked against the cited page.
+6. In Agent Mode, Gemini can request one of the application's allowlisted tools. Python executes the tool and returns its result to the agent.
+
+For a deeper technical explanation, see [Architecture](docs/ARCHITECTURE.md).
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+    U[Student] --> UI[Streamlit UI]
+    UI --> UP[Upload and extraction]
+    UP --> SS[Session state and document context]
+    SS --> FE[Study feature modules]
+    SS --> AG[Agent Mode]
+    FE --> RET[Context preparation and retrieval]
+    AG --> TOOLS[Allowlisted Python tools]
+    TOOLS --> RET
+    RET --> GEM[Google Gemini]
+    GEM --> VAL[Pydantic validation and source checks]
+    VAL --> OUT[Study results in Streamlit]
+    AG --> GEM
+    OUT --> U
 ```
 
-## Local installation
+## Retrieval-augmented generation (RAG)
 
-Requires Python 3.11 or newer.
+StudyLab uses a lightweight, page-level retrieval approach for document-grounded requests. It tokenizes the query and page text, calculates TF-IDF weights, ranks pages using cosine similarity, and passes selected page-marked passages to Gemini. The selected passages are restored to their original document order.
+
+This is **not** a vector database or embedding-based semantic search system. It is a small lexical retrieval implementation using NumPy. For long documents, StudyLab also has chunking and map/reduce-style context preparation for features that need a broader document view. See [Architecture](docs/ARCHITECTURE.md) for details and limitations.
+
+## Run locally
+
+### Requirements
+
+- Python 3.11 or newer
+- A Google Gemini API key
+
+### Setup (PowerShell)
 
 ```powershell
 git clone https://github.com/A-nania/ai-study-assistant.git
 cd ai-study-assistant
+
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root:
+Create a local `.env` file in the project root:
 
 ```text
 GEMINI_API_KEY=your_gemini_api_key_here
@@ -55,60 +99,56 @@ Start the app:
 streamlit run app.py
 ```
 
-## Tests
+Then open the local URL printed by Streamlit, usually http://localhost:8501.
 
-Run the automated suite:
+## Run tests
+
+Set the project root on `PYTHONPATH` before running pytest in environments where the root modules are not automatically discoverable:
 
 ```powershell
-python -m pytest -v
+$env:PYTHONPATH = (Get-Location).Path
+python -m pytest -q
 python -m compileall -q .
 python -m pip check
 ```
 
-GitHub Actions runs the same checks on Python 3.11, 3.12, 3.13, 3.14, and 3.15 for pushes and pull requests targeting `main` or `stage-5-production-readiness`.
+GitHub Actions runs dependency consistency checks, compilation, and the test suite across Python 3.11 through 3.15 for pushes and pull requests targeting the configured branches.
 
-## Deploy to Streamlit Community Cloud
+## Deployment
 
-1. Push the repository to GitHub.
-2. In Streamlit Community Cloud, create a new app and select this repository.
-3. Set the entry point to `app.py`.
-4. In the app's **Settings → Secrets**, add:
+The live application is deployed on **Streamlit Community Cloud**:
 
-   ```toml
-   GEMINI_API_KEY = "your_gemini_api_key_here"
-   ```
+https://anania-study-ai.streamlit.app/
 
-5. Deploy and confirm the app starts, accepts a small document, and can complete one Gemini-powered feature.
+The app entry point is `app.py`. The deployment requires `GEMINI_API_KEY` to be configured in Streamlit Community Cloud's app secrets:
 
-## Bootcamp demo checklist
+```toml
+GEMINI_API_KEY = "your_gemini_api_key_here"
+```
 
-Before presenting, complete a full rehearsal using the deployed app and a non-confidential sample PDF:
+When the connected GitHub branch is updated, Streamlit Community Cloud can rebuild the app from that branch. Check the deployment logs and open the live app after changes to verify the deployed version.
 
-1. Open the app and confirm the Home screen loads without errors.
-2. Upload a short course PDF and confirm its pages are extracted.
-3. Generate a Summary & Audio result and inspect its source-page references.
-4. Generate a Concept Mind Map.
-5. Ask the Teach-Back Tutor a question about the uploaded material.
-6. Generate a quiz, answer a question, and export the flashcards if time permits.
-7. Refresh the browser and confirm the app recovers cleanly. Session data is not a permanent workspace, so do not rely on results surviving a new session.
+## Data handling and limitations
 
-For the live presentation, keep a small sample PDF ready, verify the internet connection and Gemini quota, and have screenshots or a short screen recording available as a backup. Never display an API key or upload private student documents.
+- StudyLab does not currently provide user accounts, a database, or a permanent study workspace.
+- Uploaded document text, prompts, and relevant context are sent to Google Gemini when AI features are used. Do not upload confidential or sensitive documents unless you are authorized to share them with that service.
+- Generated results and active document state are held in Streamlit session state. They are not guaranteed to survive a new session, server restart, or session reset.
+- PDF page references are retained for extracted text. DOCX and TXT files are represented as a single logical page because reliable physical page boundaries are not available from the current extraction approach.
+- Scanned or image-only PDFs are not OCR-processed and may not produce usable text.
+- Retrieval is lexical TF-IDF, not embedding-based semantic retrieval. Queries using different terminology from the source may retrieve less relevant passages.
+- Page-reference checks confirm that a referenced page exists. They do not prove that every generated explanation is factually correct. Verify important information against the original course material.
+- Gemini availability, latency, rate limits, and output quality depend on the external provider and network connection.
 
-Do not commit `.env`, `.streamlit/secrets.toml`, API keys, or uploaded study documents. The repository's `.gitignore` excludes local secrets and common generated files.
+## Security notes
 
-## Dependency policy
+- Keep API keys in local `.env` files or Streamlit secrets.
+- Never commit `.env`, `.streamlit/secrets.toml`, API keys, or private study documents.
+- Uploaded document content is treated as untrusted reference data in AI prompts. Tool execution in Agent Mode is restricted to explicitly registered application functions; the model does not receive arbitrary Python execution access.
 
-`requirements.txt` defines bounded compatibility ranges, not a fully resolved lockfile. Refresh and test dependency versions before a production release. The CI workflow checks installation consistency and runs the automated tests.
+## Future improvements
 
-## Data handling and current limitations
+Potential next steps include stronger semantic retrieval with embeddings, persistent user workspaces, OCR for scanned PDFs, more robust evaluation of generated content, richer analytics for learning progress, and broader accessibility and language support.
 
-- Uploaded documents are processed in the app session and their extracted text is sent to Google Gemini when an AI feature is used.
-- Audio recap generation uses Google Text-to-Speech through the `gTTS` package.
-- Study results and uploaded documents are held in Streamlit session state. There is no account system, database, or durable user workspace.
-- Do not upload confidential, regulated, or personally sensitive documents unless you have approval to send their contents to the configured external services.
-- Page-number checks validate that citations point to extracted pages. Summary quotations are also checked against the exact cited page. A valid page reference does not independently prove every generated explanation is correct.
-- StudyLab is a learning aid. Verify important material against your course source and instructor guidance.
+## License
 
-## Model configuration
-
-The configured Gemini model is `gemini-3.5-flash-lite`. The application uses a bounded request timeout and retry handling for temporary provider failures.
+No license is currently declared in this repository. If you intend others to reuse or distribute this project, add an explicit license file and choose terms that match your intentions.

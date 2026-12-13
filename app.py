@@ -1,4 +1,3 @@
-
 """Main entry point for StudyLab."""
 
 import streamlit as st

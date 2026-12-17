@@ -9,6 +9,7 @@ from pathlib import Path
 import streamlit as st
 
 from agent import run_agent
+from ai import get_client
 from ui import render_page_header
 
 
@@ -151,6 +152,53 @@ def build_evaluation_record(
     return record
 
 
+def capture_evaluation_batch(
+    questions: list[dict],
+    pages: list[dict],
+    formatted_text: str,
+    file_name: str,
+    word_count: int,
+    on_progress=None,
+) -> list[dict]:
+    """Run the full evaluation set through fresh, independent Agent Mode turns."""
+    client = get_client()
+    records = []
+
+    for index, question in enumerate(questions, start=1):
+        question_id = question["id"]
+        try:
+            result = run_agent(
+                user_message=question["question"],
+                history=[],
+                pages=pages,
+                formatted_text=formatted_text,
+                file_name=file_name,
+                word_count=word_count,
+                client=client,
+            )
+            record = build_evaluation_record(
+                question_id,
+                question["question"],
+                result,
+            )
+        except Exception:
+            record = build_evaluation_record(
+                question_id,
+                question["question"],
+                {
+                    "reply": "Evaluation capture failed for this question. Rerun this ID.",
+                    "actions": [],
+                },
+            )
+            record["capture_error"] = True
+
+        records.append(record)
+        if on_progress:
+            on_progress(index, len(questions))
+
+    return records
+
+
 def _load_evaluation_questions() -> list[dict]:
     path = Path(__file__).resolve().parents[1] / "evaluation" / "test_questions.json"
     try:
@@ -189,6 +237,45 @@ def render(
             "StudyLab will export the exact answer and any search passages "
             "returned by its Agent Mode tools. Human review fields are left blank."
         )
+        st.caption(
+            "You can capture the full test set automatically. Each question runs "
+            "as a fresh Agent Mode turn against the active document."
+        )
+        if st.button(
+            f"Run all {len(capture_questions)} evaluation questions",
+            key="run_evaluation_batch",
+            use_container_width=True,
+        ):
+            progress = st.progress(0)
+            progress_text = st.empty()
+
+            def update_progress(completed: int, total: int) -> None:
+                progress.progress(completed / total)
+                progress_text.caption(
+                    f"Captured {completed} of {total} evaluation questions."
+                )
+
+            with st.spinner("Running the evaluation set. Keep this page open..."):
+                batch_records = capture_evaluation_batch(
+                    questions=capture_questions,
+                    pages=pages,
+                    formatted_text=formatted_text,
+                    file_name=file_name,
+                    word_count=word_count,
+                    on_progress=update_progress,
+                )
+            st.session_state["evaluation_capture_records"] = batch_records
+            failed = sum(bool(item.get("capture_error")) for item in batch_records)
+            if failed:
+                st.warning(
+                    f"Batch finished with {failed} capture failure(s). "
+                    "Rerun those question IDs individually."
+                )
+            else:
+                st.success(
+                    f"Captured all {len(batch_records)} evaluation questions."
+                )
+            st.rerun()
         selected_id = st.selectbox(
             "Test question ID",
             capture_options,

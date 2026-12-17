@@ -50,6 +50,7 @@ From the repository root in PowerShell:
 ```powershell
 ..venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -r evaluation/requirements.txt
 $env:GEMINI_API_KEY = "YOUR_KEY"
 ```
 

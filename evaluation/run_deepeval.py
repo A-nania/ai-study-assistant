@@ -583,8 +583,18 @@ def main() -> int:
 
     dataset = load_json(args.questions)
     result_data = load_json(args.results)
-    questions = dataset.get("questions", [])
-    records = result_data.get("records", [])
+    if not isinstance(dataset, dict):
+        raise SystemExit("Questions file must contain a JSON object.")
+    if not isinstance(result_data, dict):
+        raise SystemExit("Results file must contain a JSON object.")
+
+    questions = dataset.get("questions")
+    if not isinstance(questions, list):
+        raise SystemExit("Questions file must contain a 'questions' list.")
+    records = result_data.get("records")
+    if not isinstance(records, list):
+        raise SystemExit("Results file must contain a 'records' list.")
+
     validate_records(questions, records)
     records_by_id = {item["question_id"]: item for item in records}
 

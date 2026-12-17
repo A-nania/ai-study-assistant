@@ -34,7 +34,22 @@ def load_json(path: Path) -> dict[str, Any]:
 
 def validate_records(questions: list[dict], records: list[dict]) -> None:
     expected_ids = {item["id"] for item in questions}
-    by_id = {item.get("question_id"): item for item in records}
+    by_id: dict[str, dict] = {}
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise SystemExit(
+                f"Result record at index {index} must be an object."
+            )
+        question_id = record.get("question_id")
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise SystemExit(
+                f"Result record at index {index} must have a non-empty "
+                "string question_id."
+            )
+        if question_id in by_id:
+            raise SystemExit("Each result record must have a unique question_id.")
+        by_id[question_id] = record
 
     if len(by_id) != len(records):
         raise SystemExit("Each result record must have a unique question_id.")

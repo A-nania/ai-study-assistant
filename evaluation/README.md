@@ -48,7 +48,7 @@ The current StudyLab app does not expose a stable evaluation export for its retr
 From the repository root in PowerShell:
 
 ```powershell
-..venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pip install -r evaluation/requirements.txt
 $env:GEMINI_API_KEY = "YOUR_KEY"

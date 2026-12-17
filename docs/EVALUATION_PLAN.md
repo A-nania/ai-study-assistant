@@ -25,7 +25,7 @@ For each in-scope question, the dataset records an expected answer and the PDF p
 | Criterion | Measurement | Hard acceptance limit |
 |---|---|---|
 | Retrieval quality | Recall@5: whether at least one expected evidence page appears in the five highest-ranked retrieved pages for each in-scope question | At least 20 of 25 in-scope questions (80%) |
-| Answer faithfulness | Human score from 1–5 for whether the answer is supported by the source, with no invented details | Mean score at least 4.0/5, and zero critical unsupported claims |
+| Answer faithfulness | Human score from 1–5 across all 30 answers; DeepEval FaithfulnessMetric (0–1) on the 25 in-scope answers as a secondary judge | Human mean at least 4.0/5, and zero critical unsupported claims. DeepEval mean target: at least 0.80 (diagnostic, not a replacement for human review) |
 | Citation accuracy | Fraction of citations that identify a page that actually supports the associated claim | At least 95%; invalid or unsupported citations count as incorrect |
 
 These are acceptance targets, not measured results. No result should be reported until the test has actually been run.
@@ -65,7 +65,7 @@ For out-of-scope questions, score 5 when the system clearly states that the lect
 
 **Method:** A human evaluator scores each answer against the expected answer and source pages using the 1–5 rubric above. Review all 30 questions, including whether out-of-scope questions are appropriately declined.
 
-**Metric:** Mean faithfulness score, plus a count of critical unsupported claims.
+**Metric:** Human mean faithfulness score (1–5) across all 30 answers, plus a count of critical unsupported claims. DeepEval supplies a separate 0–1 faithfulness score for in-scope answers only.
 
 **Tooling:** DeepEval is the selected evaluation tool for the LLM evaluation workflow. Use a faithfulness metric only when the source context and model output can be supplied to it. Human review remains the reference check for this small assignment because automated judges can miss domain-specific errors or share model biases.
 
@@ -95,7 +95,8 @@ Do not fill in pass/fail claims until measurements exist.
 | Criterion | Observed result | Threshold | Status |
 |---|---:|---:|---|
 | Retrieval Recall@5 | Not run | >= 80% | Pending |
-| Mean faithfulness | Not run | >= 4.0/5 | Pending |
+| Human mean faithfulness | Not run | >= 4.0/5 | Pending |
+| DeepEval faithfulness mean | Not run | >= 0.80 (diagnostic) | Pending |
 | Citation accuracy | Not run | >= 95% | Pending |
 
 ## 8. Known evaluation limitations

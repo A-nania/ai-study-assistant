@@ -141,7 +141,7 @@ def _render_active_spotlight() -> None:
         with prompt_col:
             prompt = st.text_input(
                 "Ask your document",
-                placeholder="Ask anything or upload study material...",
+                placeholder="Ask a question about this document...",
                 label_visibility="collapsed",
                 key="home_document_prompt",
             )

@@ -55,3 +55,10 @@ def test_student_notes_are_delimited_separately_from_the_source():
 def test_json_prompts_end_by_asking_for_json_only():
     for build in (prompts.summary_prompt, prompts.concept_map_prompt):
         assert prompts.JSON_ONLY_REMINDER in build("[Page 1]\ntext")[-300:]
+
+
+def test_agent_does_not_cite_pages_when_declining():
+    # Day 4 review: declined out-of-scope answers cited the summary page,
+    # and those citations were judged unsupported.
+    rule = " ".join(prompts.AGENT_SYSTEM_INSTRUCTION.split())
+    assert "does not cover something, do not add a page citation" in rule

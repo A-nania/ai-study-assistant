@@ -7,7 +7,6 @@ import pytest
 
 from evaluation.run_deepeval import validate_records
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

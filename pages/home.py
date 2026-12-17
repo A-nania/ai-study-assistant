@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
 import html
+from datetime import date
 
 import streamlit as st
 
 from ui import handle_upload, load_sample_notes
-
 
 STUDY_TOOL_PILLS = (
     {
@@ -205,7 +204,7 @@ def _render_active_spotlight() -> None:
 def _render_study_tool_pills(doc_loaded: bool) -> None:
     """Render the five study tools as one ordered row of compact icon pills."""
     columns = st.columns(5, gap="small")
-    for column, tool in zip(columns, STUDY_TOOL_PILLS):
+    for column, tool in zip(columns, STUDY_TOOL_PILLS, strict=True):
         with column:
             if st.button(
                 tool["label"],

@@ -6,7 +6,7 @@ import html
 
 import streamlit as st
 
-from ai import compare_notes_to_textbook
+from ai import MAX_NOTES_CHARS, compare_notes_to_textbook
 from core.errors import safe_user_message
 from extract import extract_text_from_file, format_pages_for_llm
 from ui import render_page_header
@@ -191,6 +191,12 @@ def render(formatted_text: str, doc_hash: str):
         except Exception as err:
             st.error(f"Could not read your notes file: {safe_user_message(err)}")
             notes_text = ""
+
+    if len(notes_text) > MAX_NOTES_CHARS:
+        st.info(
+            f"Your notes are {len(notes_text):,} characters long. Only the first "
+            f"{MAX_NOTES_CHARS:,} characters are compared with the textbook."
+        )
 
     current_signature = (
         _make_signature(doc_hash, notes_text)

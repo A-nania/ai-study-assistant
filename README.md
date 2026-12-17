@@ -5,6 +5,8 @@
 **Live app:** https://anania-study-ai.streamlit.app/  
 **Repository:** https://github.com/A-nania/ai-study-assistant
 
+![StudyLab home page with a document loaded](docs/screenshots/home-with-document.png)
+
 ## Why StudyLab?
 
 Students often have to move between lecture notes, textbooks, summaries, flashcard apps, and general-purpose chatbots. StudyLab brings several document-grounded study workflows into one interface. Its goal is not to replace reading or instructors, but to help students understand, retrieve, and test knowledge from their own course material.
@@ -42,6 +44,8 @@ Students often have to move between lecture notes, textbooks, summaries, flashca
 
 For a deeper technical explanation, see [Architecture](docs/ARCHITECTURE.md).
 
+![Quiz setup page](docs/screenshots/quiz-setup.png)
+
 ## Architecture at a glance
 
 ```mermaid
@@ -63,7 +67,7 @@ flowchart TD
 
 ## Retrieval-augmented generation (RAG)
 
-StudyLab uses a lightweight, page-level retrieval approach for document-grounded requests. It tokenizes the query and page text, calculates TF-IDF weights, ranks pages using cosine similarity, and passes selected page-marked passages to Gemini. The selected passages are restored to their original document order.
+StudyLab uses a lightweight, page-level retrieval approach for document-grounded requests. It tokenizes the query and page text, calculates TF-IDF weights, ranks pages using cosine similarity, and passes selected page-marked passages to Gemini. Unusually long pages, such as a whole Word or text file, are split into smaller passages first, so text deep inside them can still be found. The selected passages are restored to their original document order.
 
 This is **not** a vector database or embedding-based semantic search system. It is a small lexical retrieval implementation using NumPy. For long documents, StudyLab also has chunking and map/reduce-style context preparation for features that need a broader document view. See [Architecture](docs/ARCHITECTURE.md) for details and limitations.
 
@@ -87,6 +91,21 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+### Setup (macOS / Linux)
+
+```bash
+git clone https://github.com/A-nania/ai-study-assistant.git
+cd ai-study-assistant
+
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Configure and start
+
 Create a local `.env` file in the project root:
 
 ```text
@@ -103,16 +122,32 @@ Then open the local URL printed by Streamlit, usually http://localhost:8501.
 
 ## Run tests
 
-Set the project root on `PYTHONPATH` before running pytest in environments where the root modules are not automatically discoverable:
-
-```powershell
-$env:PYTHONPATH = (Get-Location).Path
+```bash
 python -m pytest -q
-python -m compileall -q .
-python -m pip check
+python -m pip install "ruff>=0.6,<1.0"
+ruff check .
 ```
 
-GitHub Actions runs dependency consistency checks, compilation, and the test suite across Python 3.11 through 3.15 for pushes and pull requests targeting the configured branches.
+`pyproject.toml` configures pytest and Ruff, so no `PYTHONPATH` setup is needed. The suite covers document extraction, retrieval, AI output validation and citation checks, Agent Mode tools and quiz grading, and smoke tests that render every Streamlit page with Streamlit's `AppTest` (these confirm that opening a page never calls Gemini). Gemini is never called during tests.
+
+GitHub Actions runs a Ruff lint job, dependency consistency checks, compilation, and the test suite across Python 3.11 through 3.15 for pushes and pull requests to `main`.
+
+## Project structure
+
+```text
+app.py                 Entry point: page setup, sidebar and routing
+config.py              Settings and API key loading
+state.py               Document and session-state management
+extract.py             PDF, DOCX and TXT text extraction with page numbers
+ai.py                  Gemini calls, retries, retrieval, validation and study features
+agent.py               Agent Mode: tool declarations, tool execution and quiz grading
+schemas.py             Pydantic models for every structured AI output
+ui.py                  Shared styling, sidebar, upload handling and sample notes
+pages/                 One module per study feature
+core/errors.py         Application error types and safe user messages
+tests/                 Pytest suite, including Streamlit page smoke tests
+docs/                  Architecture notes and screenshots
+```
 
 ## Deployment
 
@@ -133,7 +168,7 @@ When the connected GitHub branch is updated, Streamlit Community Cloud can rebui
 - StudyLab does not currently provide user accounts, a database, or a permanent study workspace.
 - Uploaded document text, prompts, and relevant context are sent to Google Gemini when AI features are used. Do not upload confidential or sensitive documents unless you are authorized to share them with that service.
 - Generated results and active document state are held in Streamlit session state. They are not guaranteed to survive a new session, server restart, or session reset.
-- PDF page references are retained for extracted text. DOCX and TXT files are represented as a single logical page because reliable physical page boundaries are not available from the current extraction approach.
+- PDF page references are retained for extracted text. DOCX and TXT files are represented as a single logical page because reliable physical page boundaries are not available from the current extraction approach. Long single-page documents are split into passages for retrieval, but citations still refer to that one page.
 - Scanned or image-only PDFs are not OCR-processed and may not produce usable text.
 - Retrieval is lexical TF-IDF, not embedding-based semantic retrieval. Queries using different terminology from the source may retrieve less relevant passages.
 - Page-reference checks confirm that a referenced page exists. They do not prove that every generated explanation is factually correct. Verify important information against the original course material.
@@ -144,6 +179,7 @@ When the connected GitHub branch is updated, Streamlit Community Cloud can rebui
 - Keep API keys in local `.env` files or Streamlit secrets.
 - Never commit `.env`, `.streamlit/secrets.toml`, API keys, or private study documents.
 - Uploaded document content is treated as untrusted reference data in AI prompts. Tool execution in Agent Mode is restricted to explicitly registered application functions; the model does not receive arbitrary Python execution access.
+- Agent Mode never sends a quiz's answer key to Gemini. The application keeps the answers and grades submissions itself.
 
 ## Future improvements
 

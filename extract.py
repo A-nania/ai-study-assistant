@@ -18,7 +18,6 @@ from docx import Document
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-
 MAX_FILE_SIZE_MB = 25
 MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
@@ -123,10 +122,10 @@ def _extract_docx(file_bytes: bytes) -> list[DocumentPage]:
         content: list[str] = []
 
         # Paragraphs and tables are extracted in their original order.
-        from docx.text.paragraph import Paragraph
-        from docx.table import Table
-        from docx.oxml.text.paragraph import CT_P
         from docx.oxml.table import CT_Tbl
+        from docx.oxml.text.paragraph import CT_P
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
 
         body = document.element.body
 

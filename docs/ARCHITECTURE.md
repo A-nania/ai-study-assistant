@@ -73,7 +73,7 @@ It is responsible for:
 
 - Creating the Google GenAI client using `GEMINI_API_KEY`.
 - Using the configured model ID `gemini-3.5-flash-lite`.
-- Applying a bounded request timeout and retry handling for temporary provider failures.
+- Applying a bounded request timeout and retry handling for temporary provider failures. Retries are decided from the HTTP status code when the SDK provides one, and status codes in error text are matched as whole numbers.
 - Parsing JSON responses, including responses wrapped in Markdown fences or harmless surrounding text.
 - Validating structured results with Pydantic.
 - Preparing context for long documents.
@@ -106,8 +106,8 @@ StudyLab's targeted retrieval function is `retrieve_relevant_pages` in `ai.py`. 
 2. Remove a small list of common stopwords.
 3. Build a term-frequency representation for query terms across pages.
 4. Weight terms using inverse document frequency.
-5. Calculate cosine similarity between each page vector and the query vector.
-6. Rank pages by similarity.
+5. Calculate cosine similarity between each passage vector and the query vector. Pages longer than 4,000 characters (for example a whole DOCX or TXT file, stored as page 1) are first split into passages that keep their page number, so text deep inside them can still be retrieved.
+6. Rank passages by similarity.
 7. Select passages within a character budget.
 8. Restore selected passages to original page order and preserve `[Page N]` markers.
 9. Pass the retrieved context to Gemini with a task-specific prompt.
@@ -120,7 +120,7 @@ If there is no lexical overlap, the current retrieval function samples pages acr
 
 For broad tasks that need more than a small set of targeted pages, `_prepare_long_context` splits long documents into page-marked chunks. Gemini summarizes each chunk, and the resulting notes are combined into a prepared context. A session-level cache avoids repeating this work for the same model, chunk size, and document content.
 
-The current implementation uses up to two concurrent workers for chunk preparation.
+The current implementation uses up to two concurrent workers for chunk preparation. The number of chunks is capped at about 12: for very long documents each chunk grows instead, so the number of Gemini requests does not grow with document length.
 
 ### 4.3 Grounding checks
 
@@ -181,7 +181,7 @@ The model can request these functions, but Python executes them through an expli
 
 ### 5.4 Quiz generation and grading
 
-Quiz generation uses the same validated quiz service as the standalone study feature. The agent UI hides answer-key fields from the student-facing tool output.
+Quiz generation uses the same validated quiz service as the standalone study feature. The tool result sent back to Gemini has the answer key (`correct_index`) and explanations removed, so the model cannot reveal answers in chat. The agent UI also hides those fields from the student-facing tool output.
 
 Quiz grading is handled locally by application code:
 

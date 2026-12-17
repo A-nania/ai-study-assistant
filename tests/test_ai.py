@@ -417,3 +417,109 @@ def test_generate_audio_recap_logs_separate_stage_timings(monkeypatch, caplog):
     assert "total=" in caplog.text
     assert "source=validated_summary" in caplog.text
 
+
+
+def test_page_retriever_reaches_text_deep_inside_one_long_page():
+    # DOCX and TXT files are stored as a single page 1. Text near the end of
+    # a long file must still be retrievable, not cut off at the budget.
+    filler = " ".join(f"filler{index}" for index in range(10_000))
+    pages = [{"page": 1, "text": f"{filler} Photosynthesis converts light into chemical energy."}]
+
+    result = retrieve_relevant_pages(pages, "photosynthesis", max_chars=3_000)
+
+    assert "Photosynthesis converts light" in result
+    assert result.startswith("[Page 1]\n")
+    assert "Part" not in result
+    assert len(result) <= 3_000
+
+
+def test_page_retriever_reports_each_split_page_once():
+    words = " ".join(f"topic{index % 7} cell biology" for index in range(3_000))
+    pages = [{"page": 3, "text": words}]
+
+    _, page_numbers = retrieve_relevant_pages(
+        pages,
+        "cell biology",
+        max_chars=9_000,
+        include_page_numbers=True,
+    )
+
+    assert page_numbers == [3]
+
+
+def test_page_retriever_keeps_plain_marker_for_short_pages():
+    pages = [{"page": 7, "text": "Mitochondria produce ATP."}]
+
+    result = retrieve_relevant_pages(pages, "mitochondria", max_chars=500)
+
+    assert result.startswith("[Page 7]\n")
+
+
+class _StatusError(Exception):
+    def __init__(self, message, status_code):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (_StatusError("Service unavailable", 503), True),
+        (_StatusError("Bad request", 400), False),
+        (Exception("429 RESOURCE_EXHAUSTED"), True),
+        (Exception("The prompt exceeds 5000 tokens"), False),
+        (Exception("Request timed out"), True),
+    ],
+)
+def test_retryable_error_detection(error, expected):
+    assert ai._is_retryable_error(error) is expected
+
+
+def test_long_document_context_uses_a_bounded_number_of_requests(monkeypatch):
+    calls = []
+
+    def fake_generate_text(client, prompt, **kwargs):
+        calls.append(prompt)
+        return "condensed notes [Page 1]"
+
+    monkeypatch.setattr(ai, "_generate_text", fake_generate_text)
+    monkeypatch.setattr(ai, "_get_context_cache", lambda: {})
+
+    pages = [{"page": number, "text": "word " * 2_000} for number in range(1, 301)]
+    formatted_text = "\n\n".join(f"[Page {p['page']}]\n{p['text']}" for p in pages)
+
+    ai._prepare_long_context(object(), formatted_text, pages)
+
+    assert len(calls) <= ai.MAX_CONTEXT_CHUNKS + 1
+
+
+def test_flashcards_do_not_retry_again_after_provider_outage(monkeypatch):
+    calls = []
+
+    def failing_generate_structured(client, prompt, schema):
+        calls.append(prompt)
+        raise ai.AIServiceError("Gemini is still unavailable.") from Exception("503")
+
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_generate_structured", failing_generate_structured)
+
+    with pytest.raises(ai.AIServiceError):
+        ai.generate_flashcards("[Page 1]\nCells", [], pages=[{"page": 1, "text": "Cells"}])
+
+    assert len(calls) == 1
+
+
+def test_flashcards_fall_back_once_after_unusable_output(monkeypatch):
+    calls = []
+
+    def bad_format(client, prompt, schema):
+        calls.append(prompt)
+        raise ai.AIServiceError("Invalid format twice.") from ValueError("bad json")
+
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_generate_structured", bad_format)
+
+    with pytest.raises(ai.AIServiceError):
+        ai.generate_flashcards("[Page 1]\nCells", [], pages=[{"page": 1, "text": "Cells"}])
+
+    assert len(calls) == 2

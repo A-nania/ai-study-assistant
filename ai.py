@@ -18,16 +18,15 @@ from __future__ import annotations
 
 import hashlib
 import io
-import logging
-from concurrent.futures import ThreadPoolExecutor
 import json
+import logging
 import random
 import re
 import time
-
-import numpy as np
+from concurrent.futures import ThreadPoolExecutor
 from typing import TypeVar
 
+import numpy as np
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -37,14 +36,13 @@ from pydantic import BaseModel, ValidationError
 from config import get_api_key, settings
 from core.errors import AIServiceError
 from schemas import (
-    DocumentSummary,
     ConceptMap,
+    DocumentSummary,
     FeynmanGrade,
-    QuizSet,
     FlashcardSet,
     NotesDiffReport,
+    QuizSet,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +50,11 @@ logger = logging.getLogger(__name__)
 MODEL_ID = settings.model_id
 CHUNK_CHAR_LIMIT = settings.chunk_char_limit
 CONTEXT_PREPARATION_WORKERS = 2
+# Upper bound on Gemini requests used to condense one long document. Very
+# long documents get larger sections instead of more requests.
+MAX_CONTEXT_CHUNKS = 12
+# Student notes longer than this are shortened before comparison.
+MAX_NOTES_CHARS = 12_000
 MAX_RETRIES = settings.max_retries
 
 T = TypeVar("T", bound=BaseModel)
@@ -79,19 +82,31 @@ def get_client() -> genai.Client:
     )
 
 
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+_RETRYABLE_CODE_RE = re.compile(r"\b(?:429|500|502|503|504)\b")
+
+
 def _is_retryable_error(error: Exception) -> bool:
     """Identify temporary API failures that are safe to retry."""
 
+    for attribute in ("status_code", "code"):
+        value = getattr(error, attribute, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value in _RETRYABLE_STATUS_CODES
+
     message = str(error).lower()
 
+    # Match status codes as whole numbers, so text such as "5000 tokens"
+    # is not mistaken for an HTTP 500 error.
+    if _RETRYABLE_CODE_RE.search(message):
+        return True
+
     retryable_terms = (
-        "503",
-        "500",
-        "502",
-        "504",
-        "429",
         "unavailable",
         "resource exhausted",
+        "resource_exhausted",
+        "deadline_exceeded",
+        "too many requests",
         "rate limit",
         "deadline exceeded",
         "timed out",
@@ -420,7 +435,7 @@ def _prepare_long_context(
         return formatted_text
 
     cache_key = hashlib.sha256(
-        f"{MODEL_ID}:{CHUNK_CHAR_LIMIT}:{formatted_text}".encode("utf-8")
+        f"{MODEL_ID}:{CHUNK_CHAR_LIMIT}:{formatted_text}".encode()
     ).hexdigest()
 
     try:
@@ -431,12 +446,20 @@ def _prepare_long_context(
     except Exception:
         cache = None
 
+    # Grow the section size for very long documents so the number of Gemini
+    # requests stays bounded (about MAX_CONTEXT_CHUNKS) instead of growing
+    # with document length.
+    chunk_limit = max(
+        CHUNK_CHAR_LIMIT,
+        -(-len(formatted_text) // MAX_CONTEXT_CHUNKS),
+    )
+
     if pages:
-        chunks = chunk_pages(pages)
+        chunks = chunk_pages(pages, max_chars=chunk_limit)
     else:
         chunks = [
-            formatted_text[index:index + CHUNK_CHAR_LIMIT]
-            for index in range(0, len(formatted_text), CHUNK_CHAR_LIMIT)
+            formatted_text[index:index + chunk_limit]
+            for index in range(0, len(formatted_text), chunk_limit)
         ]
 
     def summarize_chunk(item: tuple[int, str]) -> str:
@@ -509,9 +532,8 @@ def verify_quote_in_page(
     if not page_text:
         return False
 
-    normalize = lambda value: re.sub(
-        r"\s+", " ", value.strip().lower()
-    )
+    def normalize(value: str) -> str:
+        return re.sub(r"\s+", " ", value.strip().lower())
 
     return normalize(quote) in normalize(page_text)
 
@@ -541,6 +563,57 @@ def _retrieval_tokens(text: str) -> list[str]:
     ]
 
 
+# Ordinary PDF pages fit in one passage; only unusually long pages, such as
+# a whole DOCX or TXT file stored as page 1, are split.
+RETRIEVAL_PASSAGE_CHARS = 4_000
+
+
+def _split_into_passages(text: str, max_chars: int) -> list[str]:
+    """Split text into passages of at most max_chars, preferring word breaks."""
+    passages: list[str] = []
+    remaining = text.strip()
+
+    while len(remaining) > max_chars:
+        cut = remaining.rfind(" ", 0, max_chars + 1)
+        if cut <= 0:
+            cut = max_chars
+        passages.append(remaining[:cut].strip())
+        remaining = remaining[cut:].strip()
+
+    if remaining:
+        passages.append(remaining)
+
+    return passages
+
+
+def _retrieval_passages(
+    pages: list[dict],
+    passage_chars: int = RETRIEVAL_PASSAGE_CHARS,
+) -> list[dict]:
+    """
+    Turn pages into rankable passages in document order.
+
+    Short pages stay whole. Oversized pages, such as a whole DOCX or TXT file
+    stored as page 1, are split into parts so that text far into the page can
+    still be retrieved. Every part keeps its real page number and the plain
+    [Page X] marker, so citations keep the exact format the app expects.
+    """
+    passages: list[dict] = []
+
+    for page in pages:
+        text = str(page.get("text", "")).strip()
+        if not text:
+            continue
+
+        page_number = int(page["page"])
+        marker = f"[Page {page_number}]\n"
+
+        for part in _split_into_passages(text, passage_chars):
+            passages.append({"page": page_number, "marker": marker, "text": part})
+
+    return passages
+
+
 def retrieve_relevant_pages(
     pages: list[dict],
     query: str,
@@ -549,18 +622,14 @@ def retrieve_relevant_pages(
     include_page_numbers: bool = False,
 ) -> str | tuple[str, list[int]]:
     """
-    Select the most relevant complete page passages using NumPy TF-IDF cosine
-    similarity. Pages are ranked across the entire document, then restored to
-    original page order. Every selected passage keeps its [Page X] marker.
+    Select the most relevant page passages using NumPy TF-IDF cosine
+    similarity. Passages are ranked across the entire document, then restored
+    to original order. Every selected passage keeps its page marker.
     """
     if max_chars < 200:
         raise ValueError("Retrieval context budget must be at least 200 characters.")
 
-    usable = [
-        {"page": int(page["page"]), "text": str(page.get("text", "")).strip()}
-        for page in pages
-        if str(page.get("text", "")).strip()
-    ]
+    usable = _retrieval_passages(pages)
     if not usable:
         return ("", []) if include_page_numbers else ""
 
@@ -626,7 +695,7 @@ def retrieve_relevant_pages(
     used_chars = 0
     for index in ranked_indices:
         page = usable[index]
-        marker = f"[Page {page['page']}]\n"
+        marker = page["marker"]
         available = max_chars - used_chars - len(marker) - 2
         if available <= 0:
             break
@@ -641,7 +710,10 @@ def retrieve_relevant_pages(
         selected.append((index, block))
         used_chars += len(block) + 2
 
-    ranked_page_numbers = [usable[index]["page"] for index, _ in selected]
+    # A long page can contribute several passages; report each page once.
+    ranked_page_numbers = list(dict.fromkeys(
+        usable[index]["page"] for index, _ in selected
+    ))
     selected.sort(key=lambda item: item[0])
     passages = "\n\n".join(block for _, block in selected)
     if include_page_numbers:
@@ -1279,11 +1351,12 @@ def generate_flashcards(
         return result
 
     except Exception as first_error:
-        # Only attempt a smaller fallback for temporary API problems
-        # or output-format failures. Configuration errors should surface.
-        should_fallback = (
-            _is_retryable_error(first_error)
-            or isinstance(first_error, ValueError)
+        # A provider outage has already been retried inside _generate_text;
+        # retrying it again here would only add more waiting. Fall back only
+        # when the output itself was unusable (wrong format or card count).
+        should_fallback = isinstance(first_error, ValueError) or (
+            isinstance(first_error, AIServiceError)
+            and isinstance(first_error.__cause__, ValueError)
         )
 
         if not should_fallback:
@@ -1384,7 +1457,7 @@ OFFICIAL SOURCE:
 {source}
 
 STUDENT NOTES:
-{student_notes[:12000]}
+{student_notes[:MAX_NOTES_CHARS]}
 """
 
     result = _generate_structured(client, prompt, NotesDiffReport)

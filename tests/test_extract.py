@@ -29,10 +29,10 @@ def test_extract_txt():
 def test_extract_txt_with_utf8_bom():
     result = extract_text_from_file(
         "notes.txt",
-        b"\xef\xbb\xbfHello StudyForge",
+        b"\xef\xbb\xbfHello StudyLab",
     )
 
-    assert result[0]["text"] == "Hello StudyForge"
+    assert result[0]["text"] == "Hello StudyLab"
 
 
 def test_invalid_utf8_is_rejected():

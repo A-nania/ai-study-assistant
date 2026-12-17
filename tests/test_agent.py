@@ -170,3 +170,152 @@ def test_agent_system_instruction_enforces_document_grounding_and_page_citations
     assert "default to document-grounded mode" in instruction
     assert "Do not fill the gap with general knowledge" in instruction
     assert "exact [Page X] format" in instruction
+
+
+QUIZ = {
+    "questions": [
+        {
+            "question": f"Question {number}",
+            "options": ["w", "x", "y", "z"],
+            "correct_index": 0,
+        }
+        for number in range(1, 4)
+    ]
+}
+
+
+@pytest.mark.parametrize("message", ["bad", "cab", "add", "back", "Dad", "ok thanks"])
+def test_ordinary_words_are_not_graded_as_quiz_answers(message):
+    assert agent._grade_quiz_submission(message, QUIZ) is None
+
+
+@pytest.mark.parametrize("message", ["abc", "ABC", "BAD", "a, b, c", "A B C"])
+def test_answer_strings_are_graded(message):
+    result = agent._grade_quiz_submission(message, QUIZ)
+
+    assert result is not None
+    assert result["status"] == "graded"
+
+
+def test_capital_answer_string_with_invalid_letter_is_rejected_explicitly():
+    result = agent._grade_quiz_submission("ABCE", QUIZ)
+
+    assert result["status"] == "invalid"
+    assert "E" in result["reply"]
+
+
+def test_single_letter_answer_is_still_accepted():
+    single = {"questions": QUIZ["questions"][:1]}
+
+    assert agent._grade_quiz_submission("d", single)["status"] == "graded"
+
+
+class _FakeModels:
+    """Return a quiz tool call first, then a plain text reply."""
+
+    def __init__(self):
+        self.calls = []
+
+    def generate_content(self, **kwargs):
+        from google.genai import types
+
+        self.calls.append(kwargs["contents"])
+        if len(self.calls) == 1:
+            call = types.FunctionCall(
+                name="generate_quiz",
+                args={"num_questions": 1, "difficulty": "Easy"},
+            )
+            return types.GenerateContentResponse(
+                candidates=[
+                    types.Candidate(
+                        content=types.Content(
+                            role="model",
+                            parts=[types.Part(function_call=call)],
+                        )
+                    )
+                ]
+            )
+        return types.GenerateContentResponse(
+            candidates=[
+                types.Candidate(
+                    content=types.Content(
+                        role="model",
+                        parts=[types.Part.from_text(text="Here is your quiz.")],
+                    )
+                )
+            ]
+        )
+
+
+def test_gemini_never_receives_the_quiz_answer_key(monkeypatch):
+    quiz = {
+        "questions": [
+            {
+                "question": "What do mitochondria produce?",
+                "options": ["ATP", "DNA", "RNA", "Glucose"],
+                "correct_index": 0,
+                "explanation": "Mitochondria produce ATP.",
+                "topic": "Cells",
+                "source_page": 1,
+            }
+        ]
+    }
+    monkeypatch.setattr(
+        agent,
+        "_generate_document_quiz",
+        lambda formatted_text, pages, arguments: quiz,
+    )
+    models = _FakeModels()
+    client = SimpleNamespace(models=models)
+
+    result = agent.run_agent(
+        user_message="Quiz me",
+        history=[],
+        pages=[{"page": 1, "text": "Mitochondria produce ATP."}],
+        formatted_text="[Page 1]\nMitochondria produce ATP.",
+        client=client,
+    )
+
+    sent_to_model = repr(models.calls[-1])
+    assert "correct_index" not in sent_to_model
+    assert "Mitochondria produce ATP." not in sent_to_model  # the explanation
+    # The application still keeps the full answer key for local grading.
+    assert result["active_quiz"]["questions"][0]["correct_index"] == 0
+
+
+def test_agent_turns_provider_errors_into_friendly_messages(monkeypatch):
+    monkeypatch.setattr(agent.time, "sleep", lambda seconds: None)
+
+    class FailingModels:
+        def generate_content(self, **kwargs):
+            raise Exception("401 API key not valid: internal details")
+
+    client = SimpleNamespace(models=FailingModels())
+
+    with pytest.raises(agent.AIServiceError) as raised:
+        agent.run_agent(
+            user_message="Explain cells",
+            history=[],
+            pages=[{"page": 1, "text": "Cells"}],
+            formatted_text="[Page 1]\nCells",
+            client=client,
+        )
+
+    assert "internal details" not in str(raised.value)
+    assert "GEMINI_API_KEY" in str(raised.value)
+
+
+def test_agent_does_not_retry_errors_that_only_mention_internal(monkeypatch):
+    attempts = []
+
+    class FailingModels:
+        def generate_content(self, **kwargs):
+            attempts.append(1)
+            raise Exception("400 Invalid argument: internal field name")
+
+    monkeypatch.setattr(agent.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(agent.AIServiceError):
+        agent._generate_with_retry(SimpleNamespace(models=FailingModels()))
+
+    assert len(attempts) == 1

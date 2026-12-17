@@ -14,10 +14,9 @@ import math
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
@@ -68,26 +67,30 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
         if not isinstance(record["citations"], list):
             raise SystemExit(f"{question['id']}: citations must be a list.")
-        if (
-            not isinstance(record["human_faithfulness_score"], int)
-            or not 1 <= record["human_faithfulness_score"] <= 5
+        score = record["human_faithfulness_score"]
+        if score is not None and (
+            type(score) is not int or not 1 <= score <= 5
         ):
             raise SystemExit(
-                f"{question['id']}: human_faithfulness_score "
-                "must be an integer from 1 to 5."
+                f"{question['id']}: human_faithfulness_score must be null "
+                "or an integer from 1 to 5."
             )
-        if not isinstance(record["critical_unsupported_claim"], bool):
+        critical = record["critical_unsupported_claim"]
+        if critical is not None and type(critical) is not bool:
             raise SystemExit(
-                f"{question['id']}: critical_unsupported_claim "
-                "must be true or false."
+                f"{question['id']}: critical_unsupported_claim must be "
+                "null, true, or false."
             )
         for citation in record["citations"]:
-            if not isinstance(citation, dict) or not isinstance(
-                citation.get("supports_claim"), bool
-            ):
+            if not isinstance(citation, dict):
                 raise SystemExit(
-                    f"{question['id']}: each citation needs a boolean "
-                    "'supports_claim' field, reviewed by a human."
+                    f"{question['id']}: each citation must be an object."
+                )
+            supports = citation.get("supports_claim")
+            if supports is not None and type(supports) is not bool:
+                raise SystemExit(
+                    f"{question['id']}: supports_claim must be null, "
+                    "true, or false."
                 )
             if not isinstance(citation.get("format_valid"), bool):
                 raise SystemExit(
@@ -95,10 +98,11 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
                     "'format_valid' field from the capture parser."
                 )
         if question["category"] == "out_of_scope":
-            if not isinstance(record.get("out_of_scope_abstained"), bool):
+            abstained = record.get("out_of_scope_abstained")
+            if abstained is not None and type(abstained) is not bool:
                 raise SystemExit(
-                    f"{question['id']}: add out_of_scope_abstained as a "
-                    "human-checked boolean."
+                    f"{question['id']}: out_of_scope_abstained must be "
+                    "null, true, or false."
                 )
 
 
@@ -364,6 +368,91 @@ def evaluate_faithfulness(
     return mean, evaluated
 
 
+
+def _human_review_metrics(
+    questions: list[dict],
+    records_by_id: dict[str, dict],
+    records: list[dict],
+) -> dict[str, Any]:
+    """Calculate human-review completion using only applicable annotations."""
+    in_scope_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+    in_scope_records = [records_by_id[qid] for qid in in_scope_ids]
+
+    reviewed_scores = [
+        record["human_faithfulness_score"]
+        for record in in_scope_records
+        if type(record.get("human_faithfulness_score")) is int
+    ]
+    faithfulness_complete = len(reviewed_scores) == len(in_scope_records)
+    human_mean = (
+        sum(reviewed_scores) / len(reviewed_scores)
+        if reviewed_scores and faithfulness_complete else None
+    )
+
+    reviewed_critical = [
+        record["critical_unsupported_claim"]
+        for record in records
+        if type(record.get("critical_unsupported_claim")) is bool
+    ]
+    critical_complete = len(reviewed_critical) == len(records)
+    critical_count = (
+        sum(reviewed_critical) if critical_complete else None
+    )
+
+    all_citations = [
+        citation for record in records for citation in record["citations"]
+    ]
+    reviewed_citations = [
+        citation for citation in all_citations
+        if type(citation.get("supports_claim")) is bool
+    ]
+    citation_complete = len(reviewed_citations) == len(all_citations)
+
+    out_of_scope_records = [
+        records_by_id[q["id"]]
+        for q in questions
+        if q["category"] == "out_of_scope"
+    ]
+    abstention_checks = [
+        record.get("out_of_scope_abstained")
+        for record in out_of_scope_records
+    ]
+    abstention_complete = all(type(value) is bool for value in abstention_checks)
+
+    complete = (
+        faithfulness_complete
+        and critical_complete
+        and citation_complete
+        and abstention_complete
+    )
+    return {
+        "complete": complete,
+        "human_faithfulness_mean": human_mean,
+        "critical_count": critical_count,
+        "abstention_checks": abstention_checks,
+        "abstention_complete": abstention_complete,
+        "reviewed_scores": reviewed_scores,
+        "reviewed_critical": reviewed_critical,
+        "reviewed_citations": reviewed_citations,
+        "all_citations": all_citations,
+        "progress": {
+            "faithfulness_scores_reviewed": len(reviewed_scores),
+            "faithfulness_scores_total": len(in_scope_records),
+            "records_total": len(records),
+            "critical_claim_reviews_completed": len(reviewed_critical),
+            "citation_support_reviews_completed": len(reviewed_citations),
+            "citations_total": len(all_citations),
+            "out_of_scope_reviews_completed": sum(
+                type(value) is bool for value in abstention_checks
+            ),
+            "out_of_scope_total": len(out_of_scope_records),
+        },
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -433,28 +522,42 @@ def main() -> int:
         for record in records
         for citation in record["citations"]
     ]
+    reviewed_citations = [
+        item for item in all_citations
+        if type(item.get("supports_claim")) is bool
+    ]
+    citation_review_complete = len(reviewed_citations) == len(all_citations)
     citation_accuracy = (
-        sum(item["supports_claim"] for item in all_citations)
-        / len(all_citations)
-        if all_citations else None
+        sum(item["supports_claim"] for item in reviewed_citations)
+        / len(reviewed_citations)
+        if reviewed_citations and citation_review_complete else None
     )
     citation_format_pass_rate = (
         sum(item["format_valid"] for item in all_citations)
         / len(all_citations)
         if all_citations else None
     )
-    critical_count = sum(
-        record["critical_unsupported_claim"] for record in records
-    )
-    abstention_checks = [
-        record["out_of_scope_abstained"]
-        for question in questions
-        if question["category"] == "out_of_scope"
-        for record in [records_by_id[question["id"]]]
-    ]
 
-    result_data["run_status"] = "completed"
-    result_data["run_date"] = datetime.now(timezone.utc).isoformat()
+    human_metrics = _human_review_metrics(
+        questions, records_by_id, records
+    )
+    human_review_complete = human_metrics["complete"]
+    human_faithfulness_mean = human_metrics["human_faithfulness_mean"]
+    critical_count = human_metrics["critical_count"]
+    abstention_checks = human_metrics["abstention_checks"]
+    abstention_review_complete = human_metrics["abstention_complete"]
+    reviewed_scores = human_metrics["reviewed_scores"]
+
+    result_data["human_review_status"] = (
+        "complete" if human_review_complete else "pending"
+    )
+    result_data["human_review_progress"] = human_metrics["progress"]
+
+    result_data["run_status"] = (
+        "completed" if human_review_complete
+        else "deepeval_completed_human_review_pending"
+    )
+    result_data["run_date"] = datetime.now(UTC).isoformat()
     result_data["judge_model"] = args.judge_model
     result_data["summary"] = {
         "retrieval_recall_at_5": (
@@ -469,14 +572,8 @@ def main() -> int:
             round(mean, 4) if mean is not None else None
         ),
         "human_faithfulness_mean": (
-            round(
-                sum(
-                    record["human_faithfulness_score"]
-                    for record in records
-                ) / len(records),
-                4,
-            )
-            if records else None
+            round(human_faithfulness_mean, 4)
+            if human_faithfulness_mean is not None else None
         ),
         "critical_unsupported_claims": critical_count,
         "citation_accuracy": (
@@ -492,7 +589,7 @@ def main() -> int:
                 sum(abstention_checks) / len(abstention_checks),
                 4,
             )
-            if abstention_checks else None
+            if abstention_checks and abstention_review_complete else None
         ),
     }
     result_data["deepeval"] = {
@@ -502,9 +599,12 @@ def main() -> int:
     }
     result_data["notes"] = (
         "Retrieval and citation fields are calculated from captured outputs. "
-        "Citation supports_claim and critical_unsupported_claim are human "
-        "annotations. DeepEval faithfulness is an LLM-judge estimate, not "
-        "ground truth. Review reasons and manually inspect failures."
+        "Citation supports_claim, human_faithfulness_score, "
+        "critical_unsupported_claim, and out_of_scope_abstained are manual "
+        "human annotations. Human metrics remain null until their required "
+        "reviews are complete. Citation format validity is parser-derived. "
+        "DeepEval faithfulness is an LLM-judge estimate, not ground truth. "
+        "Review reasons and manually inspect failures."
     )
     args.results.write_text(
         json.dumps(result_data, indent=2, ensure_ascii=False) + "\n",
@@ -527,10 +627,11 @@ def main() -> int:
         if mean is not None
         else "DeepEval faithfulness mean: n/a"
     )
-    human_mean = sum(
-        record["human_faithfulness_score"] for record in records
-    ) / len(records)
-    print(f"Human faithfulness mean: {human_mean:.2f}/5")
+    print(
+        f"Human faithfulness mean: {human_faithfulness_mean:.2f}/5"
+        if human_faithfulness_mean is not None
+        else "Human faithfulness mean: pending human review"
+    )
     print(
         f"Citation accuracy (human annotated): {citation_accuracy:.1%}"
         if citation_accuracy is not None
@@ -541,10 +642,20 @@ def main() -> int:
         if citation_format_pass_rate is not None
         else "Citation format pass rate: n/a"
     )
-    print(f"Critical unsupported claims: {critical_count}")
+    print(
+        f"Critical unsupported claims: {critical_count}"
+        if critical_count is not None
+        else "Critical unsupported claims: pending human review"
+    )
     print(
         f"Out-of-scope abstention: "
         f"{sum(abstention_checks)}/{len(abstention_checks)}"
+        if abstention_review_complete
+        else "Out-of-scope abstention: pending human review"
+    )
+    print(
+        f"Human review status: {result_data['human_review_status']} "
+        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} in-scope faithfulness scores)"
     )
     print(f"Updated {args.results}")
     return 0

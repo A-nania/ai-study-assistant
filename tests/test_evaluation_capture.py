@@ -4,7 +4,7 @@ from pages.agent import build_evaluation_record
 
 
 def test_capture_preserves_answer_and_exact_retrieval_context():
-    passages = "[Page 4]\ncreate_world(avenues = 9, streets = 7)\n\n[Page 5]\nHarvest4"
+    passages = "[Page 4]\\ncreate_world(avenues = 9, streets = 7)\\n\\n[Page 5]\\nHarvest4"
     result = {
         "reply": "The world is created with 9 avenues and 7 streets. [Page 4]",
         "actions": [
@@ -24,7 +24,9 @@ def test_capture_preserves_answer_and_exact_retrieval_context():
     assert record["actual_output"] == result["reply"]
     assert record["retrieved_pages"] == [5, 4]
     assert record["retrieval_context"] == [passages]
-    assert record["citations"] == [{"page": 4, "supports_claim": None}]
+    assert record["citations"] == [
+        {"page": 4, "supports_claim": None, "format_valid": True}
+    ]
     assert record["human_faithfulness_score"] is None
     assert record["critical_unsupported_claim"] is None
 
@@ -77,6 +79,7 @@ def test_retriever_can_return_ranked_page_ids_without_changing_context():
     assert "[Page 2]" in passages
     assert "[Page 3]" in passages
     assert "[Page 1]" not in passages
+
 
 def test_capture_unwraps_agent_tool_result_envelope():
     passages = "[Page 2]\\nOUTLINE\\nConditionals\\nWhile-loops\\nPractice"

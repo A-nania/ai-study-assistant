@@ -102,7 +102,7 @@ def _save_progress(
         "results": evaluated,
     }
     path.write_text(
-        json.dumps(result_data, indent=2, ensure_ascii=False) + "\\n",
+        json.dumps(result_data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
 

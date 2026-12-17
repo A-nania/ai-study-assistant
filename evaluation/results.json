@@ -1,0 +1,16 @@
+{
+  "source_document": "Lecture-4.pdf",
+  "run_status": "not_run",
+  "run_date": null,
+  "app_version_or_commit": null,
+  "model": null,
+  "judge_model": null,
+  "summary": {
+    "retrieval_recall_at_5": null,
+    "faithfulness_mean": null,
+    "critical_unsupported_claims": null,
+    "citation_accuracy": null
+  },
+  "records": [],
+  "notes": "Add one record per test question after running StudyLab. Preserve raw outputs and record failures rather than replacing them."
+}

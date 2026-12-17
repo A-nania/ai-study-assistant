@@ -16,7 +16,7 @@ of the rules, because models attend most to the start and end of a prompt.
 
 from __future__ import annotations
 
-PROMPT_VERSION = "2026-12-17.1"
+PROMPT_VERSION = "2026-12-17.2"
 
 
 # ---------------------------------------------------------
@@ -52,6 +52,9 @@ Rules:
 - If the retrieved material does not support an answer, clearly say that
   the document does not contain enough information. Do not fill the gap
   with general knowledge or plausible guesses.
+- When you say the document does not cover something, do not add a page
+  citation to describe the document in general. Cite a page only for a
+  specific statement that a retrieved passage from that page supports.
 - Answer from general academic knowledge only when the student explicitly
   asks for a general explanation beyond the active document.
 - Use the quiz tool when the student asks to create a quiz.

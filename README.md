@@ -132,6 +132,16 @@ ruff check .
 
 GitHub Actions runs a Ruff lint job, dependency consistency checks, compilation, and the test suite across Python 3.11 through 3.15 for pushes and pull requests to `main`.
 
+## Evaluation
+
+StudyLab's Agent Mode is evaluated on 30 questions about one lecture (15 normal, 10 hard and 5 out-of-scope), following the Day 4 evaluation plan:
+
+- **Retrieval:** does search find the right pages in the top five (Recall@5)?
+- **Faithfulness:** a person scores each answer 1–5 with a fixed rubric; DeepEval's `FaithfulnessMetric` gives a second, automated opinion.
+- **Citations:** does each `[Page X]` citation support its claim, and is it in the required format?
+
+Each answer is captured from the running app, reviewed by a person, and then scored. The criteria, pass limits, rubric, results and known limitations are in [`docs/EVALUATION_PLAN.md`](docs/EVALUATION_PLAN.md); the dataset, captured answers and runner are in [`evaluation/`](evaluation/README.md).
+
 ## Project structure
 
 ```text
@@ -147,7 +157,8 @@ ui.py                  Shared styling, sidebar, upload handling and sample notes
 pages/                 One module per study feature
 core/errors.py         Application error types and safe user messages
 tests/                 Pytest suite, including Streamlit page smoke tests
-docs/                  Architecture notes and screenshots
+docs/                  Architecture notes, evaluation plan and screenshots
+evaluation/            Day 4 test questions, captured answers and DeepEval runner
 ```
 
 ## Deployment

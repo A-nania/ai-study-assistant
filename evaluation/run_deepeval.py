@@ -74,6 +74,11 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
                     f"{question['id']}: each citation needs a boolean "
                     "'supports_claim' field, reviewed by a human."
                 )
+            if not isinstance(citation.get("format_valid"), bool):
+                raise SystemExit(
+                    f"{question['id']}: each citation needs a boolean "
+                    "'format_valid' field from the capture parser."
+                )
         if question["category"] == "out_of_scope":
             if not isinstance(record.get("out_of_scope_abstained"), bool):
                 raise SystemExit(
@@ -212,6 +217,10 @@ def main() -> int:
         sum(item["supports_claim"] for item in all_citations) / len(all_citations)
         if all_citations else None
     )
+    citation_format_pass_rate = (
+        sum(item["format_valid"] for item in all_citations) / len(all_citations)
+        if all_citations else None
+    )
     critical_count = sum(
         record["critical_unsupported_claim"] for record in records
     )
@@ -235,6 +244,8 @@ def main() -> int:
         "critical_unsupported_claims": critical_count,
         "citation_accuracy": round(citation_accuracy, 4)
         if citation_accuracy is not None else None,
+        "citation_format_pass_rate": round(citation_format_pass_rate, 4)
+        if citation_format_pass_rate is not None else None,
         "out_of_scope_abstention_rate": (
             round(sum(abstention_checks) / len(abstention_checks), 4)
             if abstention_checks else None
@@ -263,6 +274,7 @@ def main() -> int:
     human_mean = sum(record["human_faithfulness_score"] for record in records) / len(records)
     print(f"Human faithfulness mean: {human_mean:.2f}/5")
     print(f"Citation accuracy (human annotated): {citation_accuracy:.1%}" if citation_accuracy is not None else "Citation accuracy: n/a")
+    print(f"Citation format pass rate: {citation_format_pass_rate:.1%}" if citation_format_pass_rate is not None else "Citation format pass rate: n/a")
     print(f"Critical unsupported claims: {critical_count}")
     print(f"Out-of-scope abstention: {sum(abstention_checks)}/{len(abstention_checks)}")
     print(f"Updated {args.results}")

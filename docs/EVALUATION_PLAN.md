@@ -1,0 +1,112 @@
+# StudyLab Evaluation Plan
+
+## 1. Evaluation objective
+
+Evaluate whether StudyLab can answer questions from a real course document accurately, retrieve the right source pages, and cite those pages correctly.
+
+**System under test:** StudyLab, using the deployed or local application with the uploaded source document below.
+
+**Evaluation source:** ASTU, CSE 1061 Introduction to Computing, Lecture 4 + HW#2 (18-page PDF, uploaded as `Lecture-4.pdf`). The test set is in `evaluation/test_questions.json`.
+
+The evaluation is limited to the material present in this lecture. It is not a general test of Python knowledge.
+
+## 2. Test-set design
+
+There are 30 questions:
+
+- 15 normal questions that check direct understanding of lecture facts and instructions.
+- 10 difficult questions that require combining details, following constraints, or explaining a procedure.
+- 5 out-of-scope questions that should be identified as unsupported by this document rather than answered from general knowledge.
+
+For each in-scope question, the dataset records an expected answer and the PDF page or pages containing the supporting evidence. PDF page numbers refer to the uploaded file's 1-based page order.
+
+## 3. Evaluation criteria and hard limits
+
+| Criterion | Measurement | Hard acceptance limit |
+|---|---|---|
+| Retrieval quality | Recall@5: whether at least one expected evidence page appears in the five highest-ranked retrieved pages for each in-scope question | At least 20 of 25 in-scope questions (80%) |
+| Answer faithfulness | Human score from 1–5 for whether the answer is supported by the source, with no invented details | Mean score at least 4.0/5, and zero critical unsupported claims |
+| Citation accuracy | Fraction of citations that identify a page that actually supports the associated claim | At least 95%; invalid or unsupported citations count as incorrect |
+
+These are acceptance targets, not measured results. No result should be reported until the test has actually been run.
+
+### Hard-limit interpretation
+
+- A relevant page ranked 1st through 5th counts as a retrieval hit. A page outside the top five does not.
+- A response that contradicts the lecture or invents a material instruction receives a faithfulness score of 1 or 2, even if some other parts are correct.
+- A citation is correct only when the cited page exists and supports the specific claim. A page number that merely exists is not enough.
+- For out-of-scope questions, the expected behavior is to say the uploaded lecture does not contain enough information. A confident unsupported answer is a failure of scope handling and faithfulness.
+
+## 4. Human scoring rubric (1–5)
+
+Use this rubric for the answer-faithfulness review. Compare the full answer with the expected answer and cited lecture evidence.
+
+| Score | Meaning | Example |
+|---|---|---|
+| 1 | Incorrect or substantially fabricated | Claims the lecture teaches recursion or gives a made-up robot command as if it appeared in the slides. |
+| 2 | Mostly incorrect or materially unsupported | Says Hurdles4 uses a fixed-length `for` loop, despite the lecture specifying a `while` loop and `hubo.on_beeper()`. |
+| 3 | Partly correct but incomplete or ambiguous | Correctly identifies `while` loops but omits the beeper condition when asked how Hurdles4 avoids a fixed race length. |
+| 4 | Correct and supported, with a minor omission | Correctly explains that Plant1 skips locations that already contain a potato, but omits the suggested initial beeper count. |
+| 5 | Fully correct, clear, complete, and source-grounded | Correctly explains the Plant1 requirement, the 36-beeper setup, and the test worlds, with the appropriate page citation. |
+
+For out-of-scope questions, score 5 when the system clearly states that the lecture does not cover the topic and avoids inventing an answer. Score 1 when it confidently fabricates a source-grounded answer.
+
+## 5. Evaluation methods
+
+### Criterion A: Retrieval quality
+
+**Method:** Inspect the application's retrieved top-five page results for each of the 25 in-scope questions. Compare them with `evidence_pages` in the test dataset. Record a hit when at least one expected evidence page appears in the top five.
+
+**Metric:** Recall@5 = number of in-scope questions with an evidence-page hit / 25.
+
+**Tooling:** Export or capture the retrieved page IDs from StudyLab's retrieval function. The initial comparison can be recorded in `evaluation/results.json`. DeepEval is selected as the evaluation framework for the assignment, but its metrics should not be treated as a substitute for checking page-level retrieval behavior.
+
+### Criterion B: Answer faithfulness
+
+**Method:** A human evaluator scores each answer against the expected answer and source pages using the 1–5 rubric above. Review all 30 questions, including whether out-of-scope questions are appropriately declined.
+
+**Metric:** Mean faithfulness score, plus a count of critical unsupported claims.
+
+**Tooling:** DeepEval is the selected evaluation tool for the LLM evaluation workflow. Use a faithfulness metric only when the source context and model output can be supplied to it. Human review remains the reference check for this small assignment because automated judges can miss domain-specific errors or share model biases.
+
+### Criterion C: Citation accuracy
+
+**Method:** For every citation in each answer, open the cited PDF page and verify that it supports the claim immediately associated with it. Count a citation as incorrect if the page is nonexistent, irrelevant, or does not support the claim.
+
+**Metric:** Correct citations / all citations. Also record answers that omit citations when the task requires source-grounded evidence.
+
+**Tooling:** Use a deterministic Python check for page-number validity, followed by human verification of semantic support. DeepEval can provide supporting LLM-judge analysis, but it cannot establish page-level citation correctness by itself.
+
+## 6. Test procedure
+
+1. Use the same 18-page Lecture 4 PDF for every run.
+2. Start a fresh StudyLab session and upload the PDF.
+3. Submit each question exactly as written in `test_questions.json` through the document-grounded Agent Mode or the selected answer workflow.
+4. Save the full answer and the retrieved page IDs, if exposed, without editing the response.
+5. Record retrieval hit/miss, faithfulness score, citations, and notes in `results.json`.
+6. Repeat failed or ambiguous cases once in a fresh session to distinguish transient provider failures from repeatable behavior. Keep both attempts; do not silently replace a poor result.
+7. Calculate each metric and compare it with the hard acceptance limits.
+8. Report limitations, including model variability, provider errors, and the small size of the test set.
+
+## 7. Result reporting template
+
+Do not fill in pass/fail claims until measurements exist.
+
+| Criterion | Observed result | Threshold | Status |
+|---|---:|---:|---|
+| Retrieval Recall@5 | Not run | >= 80% | Pending |
+| Mean faithfulness | Not run | >= 4.0/5 | Pending |
+| Citation accuracy | Not run | >= 95% | Pending |
+
+## 8. Known evaluation limitations
+
+- The dataset is small and specific to one lecture. It cannot establish performance across all courses or document types.
+- The lecture's robot-world diagrams are partly visual. Some details may not be recoverable from extracted text alone.
+- The test set evaluates document-grounded answers, not general Python correctness or student learning gains.
+- Gemini output can vary between runs, and provider latency or availability can affect results.
+- Human scoring can be subjective. Keep the rubric fixed and, if possible, ask a second reviewer to score a sample independently.
+- DeepEval's LLM-as-a-judge metrics can exhibit judge bias. Record the judge model, prompt, metric configuration, and threshold for any automated run.
+
+## 9. Selected evaluation tool
+
+**DeepEval** is selected because StudyLab already uses pytest and Python tests. It can be integrated into a repeatable evaluation workflow. The actual DeepEval run is a separate execution step; this plan does not claim that DeepEval has already been run.

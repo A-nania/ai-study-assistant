@@ -40,6 +40,40 @@ def test_validation_accepts_complete_dataset_records():
     validate_records(questions, records)
 
 
+@pytest.mark.parametrize(
+    ("dataset_value", "results_value", "message"),
+    [
+        ([], {"records": []}, "Questions file must contain a JSON object"),
+        ({"questions": {}}, {"records": []}, "'questions' list"),
+        ({"questions": []}, [], "Results file must contain a JSON object"),
+        ({"questions": []}, {"records": {}}, "'records' list"),
+        ({"questions": []}, {}, "'records' list"),
+    ],
+)
+def test_main_rejects_invalid_top_level_json_structures(
+    tmp_path, monkeypatch, dataset_value, results_value, message
+):
+    questions_path = tmp_path / "questions.json"
+    results_path = tmp_path / "results.json"
+    questions_path.write_text(json.dumps(dataset_value), encoding="utf-8")
+    results_path.write_text(json.dumps(results_value), encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_deepeval.py",
+            "--questions",
+            str(questions_path),
+            "--results",
+            str(results_path),
+            "--validate-only",
+        ],
+    )
+
+    with pytest.raises(SystemExit, match=message):
+        runner.main()
+
+
 def test_validation_rejects_missing_question_records():
     questions = _questions()
     records = [_record(question) for question in questions[:-1]]

@@ -194,7 +194,7 @@ def test_validation_rejects_invalid_retrieved_page_numbers(bad_page):
     records = [_record(question) for question in questions]
     records[0]["retrieved_pages"] = [bad_page]
 
-    with pytest.raises(SystemExit, match="positive integer page numbers"):
+    with pytest.raises(SystemExit, match="integer page numbers from 1 to 18"):
         validate_records(questions, records)
 
 

@@ -63,8 +63,24 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             raise SystemExit(f"{question['id']}: actual_output must be a string.")
         if not isinstance(record["retrieved_pages"], list):
             raise SystemExit(f"{question['id']}: retrieved_pages must be a list.")
+        if any(
+            type(page) is not int or page < 1
+            for page in record["retrieved_pages"]
+        ):
+            raise SystemExit(
+                f"{question['id']}: retrieved_pages must contain only "
+                "positive integer page numbers."
+            )
         if not isinstance(record["retrieval_context"], list):
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
+        if any(
+            not isinstance(passage, str) or not passage.strip()
+            for passage in record["retrieval_context"]
+        ):
+            raise SystemExit(
+                f"{question['id']}: retrieval_context must contain only "
+                "non-empty strings."
+            )
         if not isinstance(record["citations"], list):
             raise SystemExit(f"{question['id']}: citations must be a list.")
         score = record["human_faithfulness_score"]
@@ -85,6 +101,12 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             if not isinstance(citation, dict):
                 raise SystemExit(
                     f"{question['id']}: each citation must be an object."
+                )
+            page = citation.get("page")
+            if type(page) is not int or page < 1:
+                raise SystemExit(
+                    f"{question['id']}: each citation needs a positive "
+                    "integer page number."
                 )
             supports = citation.get("supports_claim")
             if supports is not None and type(supports) is not bool:

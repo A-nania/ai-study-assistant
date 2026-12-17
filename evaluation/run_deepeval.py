@@ -47,7 +47,8 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
     for question in questions:
         record = by_id[question["id"]]
         required = ("actual_output", "retrieved_pages", "retrieval_context",
-                    "citations", "critical_unsupported_claim")
+                    "citations", "critical_unsupported_claim",
+                    "human_faithfulness_score")
         absent = [key for key in required if key not in record]
         if absent:
             raise SystemExit(f"{question['id']} is missing fields: {absent}")
@@ -59,6 +60,8 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
         if not isinstance(record["citations"], list):
             raise SystemExit(f"{question['id']}: citations must be a list.")
+        if not isinstance(record["human_faithfulness_score"], int) or not 1 <= record["human_faithfulness_score"] <= 5:
+            raise SystemExit(f"{question['id']}: human_faithfulness_score must be an integer from 1 to 5.")
         if not isinstance(record["critical_unsupported_claim"], bool):
             raise SystemExit(
                 f"{question['id']}: critical_unsupported_claim must be true or false."
@@ -227,7 +230,8 @@ def main() -> int:
         if retrieval_recall is not None else None,
         "question_hit_rate_at_5": round(question_hit_rate, 4)
         if question_hit_rate is not None else None,
-        "faithfulness_mean": round(mean, 4) if mean is not None else None,
+        "deepeval_faithfulness_mean": round(mean, 4) if mean is not None else None,
+        "human_faithfulness_mean": round(sum(record["human_faithfulness_score"] for record in records) / len(records), 4) if records else None,
         "critical_unsupported_claims": critical_count,
         "citation_accuracy": round(citation_accuracy, 4)
         if citation_accuracy is not None else None,
@@ -255,7 +259,9 @@ def main() -> int:
     print("\nEvaluation summary")
     print(f"Evidence-page recall@5: {retrieval_recall:.1%}" if retrieval_recall is not None else "Evidence-page recall@5: n/a")
     print(f"Question hit rate@5: {question_hit_rate:.1%}" if question_hit_rate is not None else "Question hit rate@5: n/a")
-    print(f"Mean faithfulness: {mean:.3f}" if mean is not None else "Mean faithfulness: n/a")
+    print(f"DeepEval faithfulness mean: {mean:.3f}" if mean is not None else "DeepEval faithfulness mean: n/a")
+    human_mean = sum(record["human_faithfulness_score"] for record in records) / len(records)
+    print(f"Human faithfulness mean: {human_mean:.2f}/5")
     print(f"Citation accuracy (human annotated): {citation_accuracy:.1%}" if citation_accuracy is not None else "Citation accuracy: n/a")
     print(f"Critical unsupported claims: {critical_count}")
     print(f"Out-of-scope abstention: {sum(abstention_checks)}/{len(abstention_checks)}")

@@ -189,18 +189,25 @@ def _search_material(query: str, pages: list[dict]) -> dict[str, Any]:
     if not pages:
         raise ValueError("Upload a document before searching its material.")
 
-    passages = retrieve_relevant_pages(
+    passages, retrieved_pages = retrieve_relevant_pages(
         pages,
         query,
         max_chars=RETRIEVAL_CHAR_LIMIT,
+        include_page_numbers=True,
     )
     if not passages.strip():
         return {
             "found": False,
             "message": "No readable passages were found in the document.",
+            "retrieved_pages": [],
         }
 
-    return {"found": True, "query": query, "passages": passages}
+    return {
+        "found": True,
+        "query": query,
+        "passages": passages,
+        "retrieved_pages": retrieved_pages,
+    }
 
 
 def _get_document_overview(

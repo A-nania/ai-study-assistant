@@ -32,7 +32,46 @@ def load_json(path: Path) -> dict[str, Any]:
         raise SystemExit(f"Invalid JSON in {path}: {exc}") from exc
 
 
+def _validate_questions(questions: list[dict]) -> None:
+    """Reject malformed dataset entries before their fields are used."""
+    seen_ids: set[str] = set()
+    valid_categories = {"normal", "hard", "out_of_scope"}
+
+    for index, question in enumerate(questions):
+        if not isinstance(question, dict):
+            raise SystemExit(
+                f"Question at index {index} must be an object."
+            )
+        question_id = question.get("id")
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise SystemExit(
+                f"Question at index {index} must have a non-empty string id."
+            )
+        if question_id in seen_ids:
+            raise SystemExit("Each dataset question must have a unique id.")
+        seen_ids.add(question_id)
+
+        if question.get("category") not in valid_categories:
+            raise SystemExit(
+                f"{question_id}: category must be normal, hard, or out_of_scope."
+            )
+        if (
+            not isinstance(question.get("question"), str)
+            or not question["question"].strip()
+        ):
+            raise SystemExit(f"{question_id}: question must be a non-empty string.")
+        evidence_pages = question.get("evidence_pages")
+        if not isinstance(evidence_pages, list) or any(
+            type(page) is not int or page < 1 for page in evidence_pages
+        ):
+            raise SystemExit(
+                f"{question_id}: evidence_pages must contain only positive "
+                "integer page numbers."
+            )
+
+
 def validate_records(questions: list[dict], records: list[dict]) -> None:
+    _validate_questions(questions)
     expected_ids = {item["id"] for item in questions}
     by_id: dict[str, dict] = {}
 

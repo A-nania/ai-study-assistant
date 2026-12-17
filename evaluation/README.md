@@ -13,7 +13,7 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 
 1. Run StudyLab locally and upload the exact `Lecture-4.pdf`.
 2. Open **Agent Mode** and expand **Day 4 evaluation capture**.
-3. Click **Run all 30 evaluation questions**. StudyLab runs each dataset question as a fresh Agent Mode turn, records the answer and actual tool traces, and displays progress. Keep the page open until the batch finishes.
+3. Click **Run all 30 evaluation questions**. StudyLab runs each dataset question as a fresh Agent Mode turn, records the answer and actual tool traces, and displays progress. Keep the page open until the batch finishes. This makes up to 30 Gemini requests and remains subject to the API quota for your configured key.
 4. Download **captured evaluation JSON** from the capture panel. If individual requests fail, rerun those IDs manually using the selector and chat.
 
 The export records the exact final answer, the exact passage strings returned by the Agent Mode `search_material` tool, and the retriever's actual ranked page IDs before passage order is restored for the model. The capture parser unwraps the tool execution result envelope before reading these fields. The evaluation runner uses the first five ranked IDs for its top-five metrics. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.

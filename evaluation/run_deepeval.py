@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -87,10 +88,51 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
                 )
 
 
+def _save_progress(
+    path: Path,
+    result_data: dict[str, Any],
+    judge_model: str,
+    evaluated: list[dict],
+) -> None:
+    result_data["run_status"] = "in_progress"
+    result_data["judge_model"] = judge_model
+    result_data["deepeval"] = {
+        "metric": "FaithfulnessMetric",
+        "judge_model": judge_model,
+        "results": evaluated,
+    }
+    path.write_text(
+        json.dumps(result_data, indent=2, ensure_ascii=False) + "\\n",
+        encoding="utf-8",
+    )
+
+
+def _is_retryable_service_error(exc: BaseException) -> bool:
+    """Recognize transient Gemini/API capacity and server errors."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        status = getattr(current, "status_code", None)
+        if status in {429, 500, 502, 503, 504}:
+            return True
+        message = str(current).lower()
+        if any(token in message for token in (
+            "429", "500", "502", "503", "504",
+            "resource_exhausted", "service_unavailable",
+            "high demand", "temporarily unavailable",
+        )):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 def evaluate_faithfulness(
     questions: list[dict],
     records_by_id: dict[str, dict],
     judge_model: str,
+    results_path: Path,
+    result_data: dict[str, Any],
 ) -> tuple[float | None, list[dict]]:
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
@@ -116,10 +158,36 @@ def evaluate_faithfulness(
         async_mode=False,
     )
 
+    previous = result_data.get("deepeval", {})
+    if previous.get("judge_model") == judge_model:
+        evaluated = [
+            item for item in previous.get("results", [])
+            if isinstance(item, dict) and item.get("question_id")
+        ]
+    else:
+        evaluated = []
+        for record in records_by_id.values():
+            for key in ("faithfulness_score", "faithfulness_reason", "faithfulness_pass"):
+                record.pop(key, None)
+
+    completed_ids = {item["question_id"] for item in evaluated}
     scores: list[float] = []
-    evaluated: list[dict] = []
+    for item in evaluated:
+        try:
+            scores.append(float(item["score"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+
+    total = sum(
+        question["category"] != "out_of_scope" for question in questions
+    )
+    print(
+        f"Resuming: {len(completed_ids)}/{total} in-scope questions already "
+        f"evaluated with {judge_model}."
+    )
+
     for question in questions:
-        if question["category"] == "out_of_scope":
+        if question["category"] == "out_of_scope" or question["id"] in completed_ids:
             continue
         record = records_by_id[question["id"]]
         if not record["actual_output"].strip():
@@ -135,24 +203,52 @@ def evaluate_faithfulness(
             actual_output=record["actual_output"],
             retrieval_context=record["retrieval_context"],
         )
-        metric.measure(test_case)
+
+        # DeepEval already retries internally. This outer retry is deliberately
+        # small and only handles transient API capacity/server failures.
+        for attempt in range(2):
+            try:
+                metric.measure(test_case)
+                break
+            except Exception as exc:
+                if not _is_retryable_service_error(exc) or attempt == 1:
+                    _save_progress(results_path, result_data, judge_model, evaluated)
+                    if _is_retryable_service_error(exc):
+                        raise SystemExit(
+                            f"Gemini is still unavailable while evaluating "
+                            f"{question['id']}. Progress for {len(evaluated)} "
+                            f"questions has been saved to {results_path}. "
+                            f"Run the same command later to resume."
+                        ) from exc
+                    raise
+                delay = 20
+                print(
+                    f"{question['id']}: temporary Gemini/API failure. "
+                    f"Retrying once in {delay} seconds..."
+                )
+                time.sleep(delay)
+
         score = float(metric.score)
+        passed = bool(metric.is_successful())
         scores.append(score)
         record["faithfulness_score"] = round(score, 4)
         record["faithfulness_reason"] = metric.reason
-        record["faithfulness_pass"] = bool(metric.is_successful())
+        record["faithfulness_pass"] = passed
         evaluated.append({
             "question_id": question["id"],
             "score": round(score, 4),
-            "passed": bool(metric.is_successful()),
+            "passed": passed,
             "reason": metric.reason,
         })
-        print(f"{question['id']}: faithfulness={score:.3f} "
-              f"pass={metric.is_successful()}")
+        completed_ids.add(question["id"])
+        _save_progress(results_path, result_data, judge_model, evaluated)
+        print(
+            f"{question['id']}: faithfulness={score:.3f} pass={passed} "
+            f"({len(evaluated)}/{total} saved)"
+        )
 
     mean = sum(scores) / len(scores) if scores else None
     return mean, evaluated
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -182,7 +278,7 @@ def main() -> int:
         return 0
 
     mean, judge_results = evaluate_faithfulness(
-        questions, records_by_id, args.judge_model
+        questions, records_by_id, args.judge_model, args.results, result_data
     )
 
     in_scope = [q for q in questions if q["category"] != "out_of_scope"]

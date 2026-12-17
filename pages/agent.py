@@ -67,13 +67,27 @@ def _extract_retrieval(actions: list[dict]) -> tuple[list[int], list[str]]:
         if isinstance(passages, str) and passages.strip():
             contexts.append(passages)
 
-    pages: list[int] = []
-    for context in contexts:
-        for match in PAGE_MARKER_RE.finditer(context):
-            page_number = int(match.group(1))
-            if page_number not in pages:
-                pages.append(page_number)
-    return pages, contexts
+    ranked_pages: list[int] = []
+    for action in actions:
+        tool_name = str(action.get("tool", "")).lower()
+        result = action.get("result", {})
+        if "search material" not in tool_name or not isinstance(result, dict):
+            continue
+        page_ids = result.get("retrieved_pages", [])
+        if isinstance(page_ids, list):
+            for page_number in page_ids:
+                if isinstance(page_number, int) and page_number not in ranked_pages:
+                    ranked_pages.append(page_number)
+
+    # Fallback is for older tool results only. New search results carry the
+    # actual TF-IDF ranking explicitly; passage order is not ranking order.
+    if not ranked_pages:
+        for context in contexts:
+            for match in PAGE_MARKER_RE.finditer(context):
+                page_number = int(match.group(1))
+                if page_number not in ranked_pages:
+                    ranked_pages.append(page_number)
+    return ranked_pages, contexts
 
 
 def build_evaluation_record(

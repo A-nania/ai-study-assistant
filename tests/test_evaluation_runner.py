@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from evaluation.run_deepeval import validate_records
+from evaluation.run_deepeval import _stored_deepeval_mean, validate_records
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,3 +61,36 @@ def test_validation_rejects_citation_without_format_status():
 
     with pytest.raises(SystemExit, match="format_valid"):
         validate_records(questions, records)
+
+
+
+def test_report_only_uses_existing_deepeval_scores_when_all_in_scope_scores_exist():
+    questions = _questions()
+    judge_results = [
+        {"question_id": question["id"], "score": 0.8}
+        for question in questions
+        if question["category"] != "out_of_scope"
+    ]
+
+    mean = _stored_deepeval_mean(
+        questions,
+        {"results": judge_results},
+    )
+
+    assert mean == pytest.approx(0.8)
+
+
+def test_report_only_does_not_report_a_partial_deepeval_mean():
+    questions = _questions()
+    judge_results = [
+        {"question_id": question["id"], "score": 0.9}
+        for question in questions
+        if question["category"] != "out_of_scope"
+    ][:-1]
+
+    mean = _stored_deepeval_mean(
+        questions,
+        {"results": judge_results},
+    )
+
+    assert mean is None

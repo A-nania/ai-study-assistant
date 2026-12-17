@@ -18,6 +18,8 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 
 The export records the exact final answer, the exact passage strings returned by the Agent Mode `search_material` tool, and the retriever's actual ranked page IDs before passage order is restored for the model. The capture parser unwraps the tool execution result envelope before reading these fields. The evaluation runner uses the first five ranked IDs for its top-five metrics. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.
 
+Each record also keeps the agent trace: `tool_calls` (each tool and its arguments) and `trace` (model calls, tool calls, and whether the step limit was reached), for checking tool choice, argument quality and cost. The export is stamped with the generation `model` and `prompt_version` from `prompts.py`, so results can be traced to the exact prompts that produced them.
+
 The export also records each page reference in the answer and a `format_valid` flag. Only the explicit `[Page X]` format passes the citation-format check; prose such as "according to page 4" is recorded for human support review but fails the format check.
 
 The app captures only Agent Mode tool retrieval. It does not claim to capture hidden context or retrieval performed by other StudyLab features. Use the same Agent Mode route consistently for this evaluation.

@@ -203,3 +203,28 @@ def test_batch_capture_records_individual_failures_and_continues(monkeypatch):
     assert records[0]["capture_error"] is True
     assert records[1]["actual_output"] == "Supported answer [Page 2]"
     assert len(records) == 2
+
+
+def test_capture_record_keeps_the_agent_trace():
+    from pages.agent import build_evaluation_record
+
+    result = {
+        "reply": "Answer [Page 2]",
+        "actions": [
+            {
+                "tool": "Search Material",
+                "arguments": {"query": "loops"},
+                "result": {"result": {"passages": "[Page 2]\nLoops", "retrieved_pages": [2]}},
+            }
+        ],
+        "trace": {"model_calls": 2, "tool_calls": 1},
+    }
+
+    record = build_evaluation_record("N01", "What are loops?", result)
+
+    assert record["tool_calls"] == [
+        {"tool": "Search Material", "arguments": {"query": "loops"}}
+    ]
+    assert record["trace"] == {"model_calls": 2, "tool_calls": 1}
+    # Human-review fields stay empty for the reviewer.
+    assert record["human_faithfulness_score"] is None

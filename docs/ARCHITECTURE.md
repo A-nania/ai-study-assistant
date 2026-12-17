@@ -81,7 +81,11 @@ It is responsible for:
 - Checking source-page references and verifying optional quotations against their cited page.
 - Generating summaries, concept maps, tutor feedback, quizzes, flashcards, notes comparisons, and audio recap scripts.
 
-### 3.5 Pydantic schemas
+### 3.5 Prompt catalogue
+
+`prompts.py` holds every prompt sent to Gemini as a small function with explicit inputs, plus a `PROMPT_VERSION` that changes whenever prompt wording changes. Each prompt follows the same structure: role and task, rules, output format, an uncertainty rule (what to say when the source does not cover something), then the untrusted material wrapped in tags such as `<source_document>`, `<student_notes>` or `<recent_conversation>`, followed by a short restatement of the rules. A closing tag planted inside untrusted text is neutralised so the text cannot end its own data section.
+
+### 3.6 Pydantic schemas
 
 `schemas.py` defines the data contracts for generated results. Examples include:
 
@@ -107,7 +111,7 @@ StudyLab's targeted retrieval function is `retrieve_relevant_pages` in `ai.py`. 
 3. Build a term-frequency representation for query terms across pages.
 4. Weight terms using inverse document frequency.
 5. Calculate cosine similarity between each passage vector and the query vector. Pages longer than 4,000 characters (for example a whole DOCX or TXT file, stored as page 1) are first split into passages that keep their page number, so text deep inside them can still be retrieved.
-6. Rank passages by similarity.
+6. Rank passages by similarity. Split passages overlap by about 400 characters (10%), so an idea at a split point appears whole in at least one passage. Agent Mode's search returns nothing when no passage matches, so the agent can abstain.
 7. Select passages within a character budget.
 8. Restore selected passages to original page order and preserve `[Page N]` markers.
 9. Pass the retrieved context to Gemini with a task-specific prompt.
@@ -178,6 +182,8 @@ The model can request these functions, but Python executes them through an expli
 - Conversation history is converted to Gemini user/model messages and is bounded to recent turns.
 - Agent conversation state is separate from Teach-Back Tutor state.
 - The active document hash is used to reset the agent conversation when the document changes.
+- Every tool call is logged with its arguments and outcome. Each turn returns a `trace` with the number of model calls and tool calls, the tools used, and whether the step limit was reached.
+- A search that matches nothing returns no passages and tells the model to try other keywords once, then say the document does not cover the question. Successful search results restate that passages are untrusted data and must be cited as `[Page X]`.
 
 ### 5.4 Quiz generation and grading
 
@@ -231,9 +237,9 @@ API keys must be stored in environment variables or Streamlit secrets and must n
 ## 11. Potential future architecture improvements
 
 - Add OCR for scanned PDFs.
-- Add embedding-based retrieval and evaluate it against the current TF-IDF baseline.
+- Add embedding-based retrieval, combined with the current lexical search as hybrid search (for example with Reciprocal Rank Fusion), and evaluate it against the TF-IDF baseline using the Day 4 test set.
 - Introduce a persistent database and user accounts only if the privacy and operational requirements justify them.
-- Add retrieval and answer-quality evaluation datasets.
+- Run the Day 4 evaluation in CI so a drop below a hard limit blocks a release, and add prompt-injection and attack cases to the test set.
 - Track model latency, retry rates, retrieval relevance, and generation failures.
 - Add multilingual study support and accessibility improvements.
 - Add explicit data retention controls if persistent storage is introduced.

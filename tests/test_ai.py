@@ -523,3 +523,45 @@ def test_flashcards_fall_back_once_after_unusable_output(monkeypatch):
         ai.generate_flashcards("[Page 1]\nCells", [], pages=[{"page": 1, "text": "Cells"}])
 
     assert len(calls) == 2
+
+
+def test_passages_overlap_so_ideas_at_split_points_stay_whole():
+    words = [f"w{index}" for index in range(2_000)]
+    text = " ".join(words)
+
+    passages = ai._split_into_passages(text, max_chars=1_000, overlap_chars=100)
+
+    assert all(len(passage) <= 1_000 for passage in passages)
+    # Every word survives, and neighbouring passages share some text.
+    assert set(" ".join(passages).split()) == set(words)
+    for first, second in zip(passages, passages[1:], strict=False):
+        assert set(first.split()) & set(second.split())
+
+
+def test_split_without_overlap_still_covers_all_text():
+    text = "alpha " * 500
+
+    passages = ai._split_into_passages(text, max_chars=300)
+
+    assert "".join(passages).replace(" ", "") == text.replace(" ", "")
+
+
+def test_unmatched_query_returns_nothing_when_sampling_is_off():
+    pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
+
+    passages, page_numbers = retrieve_relevant_pages(
+        pages,
+        "cafeteria lunch menu",
+        max_chars=500,
+        include_page_numbers=True,
+        sample_when_no_match=False,
+    )
+
+    assert passages == ""
+    assert page_numbers == []
+
+
+def test_unmatched_query_still_samples_pages_for_broad_features():
+    pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
+
+    assert retrieve_relevant_pages(pages, "cafeteria lunch menu", max_chars=500)

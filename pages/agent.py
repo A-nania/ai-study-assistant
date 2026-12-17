@@ -11,7 +11,9 @@ import streamlit as st
 
 from agent import run_agent
 from ai import get_client
+from config import settings
 from core.errors import safe_user_message
+from prompts import PROMPT_VERSION
 from ui import render_page_header
 
 logger = logging.getLogger(__name__)
@@ -149,6 +151,17 @@ def build_evaluation_record(
         ],
         "human_faithfulness_score": None,
         "critical_unsupported_claim": None,
+        # The agent trace, for Day 3 style checks of tool choice, arguments
+        # and step count. Captured as-is; nothing here is a judgement.
+        "tool_calls": [
+            {
+                "tool": action.get("tool"),
+                "arguments": action.get("arguments", {}),
+            }
+            for action in actions
+            if isinstance(action, dict)
+        ],
+        "trace": result.get("trace"),
     }
     if question_id.startswith("O"):
         record["out_of_scope_abstained"] = None
@@ -307,6 +320,10 @@ def render(
                     )
                     else "capture_in_progress"
                 ),
+                # Log what produced these answers, so a later change of model
+                # or prompt wording can be told apart from a change in quality.
+                "model": settings.model_id,
+                "prompt_version": PROMPT_VERSION,
                 "records": records,
             }
             st.download_button(

@@ -69,6 +69,11 @@ def _validate_questions(questions: list[dict]) -> None:
                 f"{question_id}: evidence_pages must contain only positive "
                 "integer page numbers."
             )
+        if category != "out_of_scope" and not evidence_pages:
+            raise SystemExit(
+                f"{question_id}: in-scope questions must have at least one "
+                "expected evidence page."
+            )
 
 
 def validate_records(questions: list[dict], records: list[dict]) -> None:

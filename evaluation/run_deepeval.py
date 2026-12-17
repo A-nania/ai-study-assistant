@@ -14,10 +14,9 @@ import math
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
@@ -558,7 +557,7 @@ def main() -> int:
         "completed" if human_review_complete
         else "deepeval_completed_human_review_pending"
     )
-    result_data["run_date"] = datetime.now(timezone.utc).isoformat()
+    result_data["run_date"] = datetime.now(UTC).isoformat()
     result_data["judge_model"] = args.judge_model
     result_data["summary"] = {
         "retrieval_recall_at_5": (

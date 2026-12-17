@@ -67,7 +67,7 @@ flowchart TD
 
 ## Retrieval-augmented generation (RAG)
 
-StudyLab uses a lightweight, page-level retrieval approach for document-grounded requests. It tokenizes the query and page text, calculates TF-IDF weights, ranks pages using cosine similarity, and passes selected page-marked passages to Gemini. Unusually long pages, such as a whole Word or text file, are split into smaller passages first, so text deep inside them can still be found. The selected passages are restored to their original document order.
+StudyLab uses a lightweight, page-level retrieval approach for document-grounded requests. It tokenizes the query and page text, calculates TF-IDF weights, ranks pages using cosine similarity, and passes selected page-marked passages to Gemini. Unusually long pages, such as a whole Word or text file, are split into smaller passages first, with about 10% overlap between neighbours so an idea is not cut in half at a split point. In Agent Mode, a search that matches nothing returns no passages, so the agent says the document does not cover the question instead of answering from unrelated pages. The selected passages are restored to their original document order.
 
 This is **not** a vector database or embedding-based semantic search system. It is a small lexical retrieval implementation using NumPy. For long documents, StudyLab also has chunking and map/reduce-style context preparation for features that need a broader document view. See [Architecture](docs/ARCHITECTURE.md) for details and limitations.
 
@@ -140,6 +140,7 @@ config.py              Settings and API key loading
 state.py               Document and session-state management
 extract.py             PDF, DOCX and TXT text extraction with page numbers
 ai.py                  Gemini calls, retries, retrieval, validation and study features
+prompts.py             Every prompt sent to Gemini, versioned (PROMPT_VERSION)
 agent.py               Agent Mode: tool declarations, tool execution and quiz grading
 schemas.py             Pydantic models for every structured AI output
 ui.py                  Shared styling, sidebar, upload handling and sample notes
@@ -180,6 +181,8 @@ When the connected GitHub branch is updated, Streamlit Community Cloud can rebui
 - Never commit `.env`, `.streamlit/secrets.toml`, API keys, or private study documents.
 - Uploaded document content is treated as untrusted reference data in AI prompts. Tool execution in Agent Mode is restricted to explicitly registered application functions; the model does not receive arbitrary Python execution access.
 - Agent Mode never sends a quiz's answer key to Gemini. The application keeps the answers and grades submissions itself.
+- Every prompt wraps untrusted text (documents, retrieved passages, notes, chat history) in explicit tags and restates the rules after it. A closing tag planted inside a document is neutralised so it cannot end its own data section.
+- Agent Mode logs every tool call with its arguments, and each turn reports how many model and tool calls it used.
 
 ## Future improvements
 

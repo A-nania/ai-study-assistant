@@ -319,3 +319,62 @@ def test_agent_does_not_retry_errors_that_only_mention_internal(monkeypatch):
         agent._generate_with_retry(SimpleNamespace(models=FailingModels()))
 
     assert len(attempts) == 1
+
+
+def test_search_reports_no_match_instead_of_unrelated_pages():
+    pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
+
+    result = agent._search_material("cafeteria lunch menu", pages)
+
+    assert result["found"] is False
+    assert result["retrieved_pages"] == []
+    assert "does not cover" in result["message"]
+
+
+def test_search_result_restates_that_passages_are_untrusted():
+    pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
+
+    result = agent._search_material("mitochondria", pages)
+
+    assert result["note"] == agent.SEARCH_RESULT_NOTE
+    assert "[Page X]" in result["note"]
+
+
+def test_agent_turn_returns_a_trace_with_tool_arguments(monkeypatch):
+    quiz = {
+        "questions": [
+            {
+                "question": "Q?",
+                "options": ["a", "b", "c", "d"],
+                "correct_index": 1,
+                "explanation": "e",
+                "topic": "t",
+                "source_page": 1,
+            }
+        ]
+    }
+    monkeypatch.setattr(
+        agent,
+        "_generate_document_quiz",
+        lambda formatted_text, pages, arguments: quiz,
+    )
+    client = SimpleNamespace(models=_FakeModels())
+
+    result = agent.run_agent(
+        user_message="Quiz me",
+        history=[],
+        pages=[{"page": 1, "text": "Cells"}],
+        formatted_text="[Page 1]\nCells",
+        client=client,
+    )
+
+    assert result["trace"] == {
+        "model_calls": 2,
+        "tool_calls": 1,
+        "tools_used": ["Generate Quiz"],
+        "step_limit_reached": False,
+    }
+    assert result["actions"][0]["arguments"] == {
+        "num_questions": 1,
+        "difficulty": "Easy",
+    }

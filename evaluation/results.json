@@ -4,6 +4,7 @@
   "run_date": null,
   "app_version_or_commit": null,
   "model": null,
+  "prompt_version": null,
   "judge_model": null,
   "summary": {
     "retrieval_recall_at_5": null,

@@ -29,61 +29,98 @@ def load_json(path: Path) -> dict[str, Any]:
         raise SystemExit(f"Invalid JSON in {path}: {exc}") from exc
 
 
-def validate_records(questions: list[dict], records: list[dict]) -> None:
+def validate_records(questions: list[dict], records: list[dict]) -> list[str]:
+    """Reject incomplete or untrustworthy records, listing every problem.
+
+    Returns warnings: issues that do not make the data invalid but that a
+    reader of the results must know about, such as an in-scope answer with no
+    retrieval evidence (scored as a retrieval miss, never as a hit).
+    """
     expected_ids = {item["id"] for item in questions}
     by_id = {item.get("question_id"): item for item in records}
 
     if len(by_id) != len(records):
         raise SystemExit("Each result record must have a unique question_id.")
     missing = sorted(expected_ids - set(by_id))
-    extra = sorted(set(by_id) - expected_ids)
+    extra = sorted(set(by_id) - expected_ids, key=str)
     if missing or extra:
         raise SystemExit(
             f"Results must contain exactly the 30 dataset questions. "
             f"Missing: {missing}; unexpected: {extra}"
         )
 
+    errors: list[str] = []
+    warnings: list[str] = []
+    required = ("actual_output", "retrieved_pages", "retrieval_context",
+                "citations", "critical_unsupported_claim",
+                "human_faithfulness_score")
+
     for question in questions:
-        record = by_id[question["id"]]
-        required = ("actual_output", "retrieved_pages", "retrieval_context",
-                    "citations", "critical_unsupported_claim",
-                    "human_faithfulness_score")
+        qid = question["id"]
+        record = by_id[qid]
         absent = [key for key in required if key not in record]
         if absent:
-            raise SystemExit(f"{question['id']} is missing fields: {absent}")
-        if not isinstance(record["actual_output"], str):
-            raise SystemExit(f"{question['id']}: actual_output must be a string.")
-        if not isinstance(record["retrieved_pages"], list):
-            raise SystemExit(f"{question['id']}: retrieved_pages must be a list.")
-        if not isinstance(record["retrieval_context"], list):
-            raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
-        if not isinstance(record["citations"], list):
-            raise SystemExit(f"{question['id']}: citations must be a list.")
-        if not isinstance(record["human_faithfulness_score"], int) or not 1 <= record["human_faithfulness_score"] <= 5:
-            raise SystemExit(f"{question['id']}: human_faithfulness_score must be an integer from 1 to 5.")
-        if not isinstance(record["critical_unsupported_claim"], bool):
-            raise SystemExit(
-                f"{question['id']}: critical_unsupported_claim must be true or false."
+            errors.append(f"{qid} is missing fields: {absent}")
+            continue
+        if record.get("capture_error"):
+            errors.append(
+                f"{qid}: capture failed; rerun this question instead of "
+                "evaluating the placeholder answer."
             )
-        for citation in record["citations"]:
+        if record.get("prompt_matches_question") is False:
+            errors.append(
+                f"{qid}: the prompt sent to the agent differs from the dataset "
+                "question; recapture it."
+            )
+        if not isinstance(record["actual_output"], str):
+            errors.append(f"{qid}: actual_output must be a string.")
+        if not isinstance(record["retrieved_pages"], list):
+            errors.append(f"{qid}: retrieved_pages must be a list.")
+        if not isinstance(record["retrieval_context"], list):
+            errors.append(f"{qid}: retrieval_context must be a list.")
+        elif question["category"] != "out_of_scope" and not record["retrieval_context"]:
+            warnings.append(
+                f"{qid}: no retrieval evidence was captured; it counts as a "
+                "retrieval miss and DeepEval cannot score it."
+            )
+        if not isinstance(record["citations"], list):
+            errors.append(f"{qid}: citations must be a list.")
+        score = record["human_faithfulness_score"]
+        if isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 5:
+            errors.append(
+                f"{qid}: human_faithfulness_score must be an integer from 1 to 5 "
+                "(unset means the human review is not done)."
+            )
+        if not isinstance(record["critical_unsupported_claim"], bool):
+            errors.append(
+                f"{qid}: critical_unsupported_claim must be true or false."
+            )
+        for citation in record["citations"] if isinstance(record["citations"], list) else []:
             if not isinstance(citation, dict) or not isinstance(
                 citation.get("supports_claim"), bool
             ):
-                raise SystemExit(
-                    f"{question['id']}: each citation needs a boolean "
+                errors.append(
+                    f"{qid}: each citation needs a boolean "
                     "'supports_claim' field, reviewed by a human."
                 )
-            if not isinstance(citation.get("format_valid"), bool):
-                raise SystemExit(
-                    f"{question['id']}: each citation needs a boolean "
+            elif not isinstance(citation.get("format_valid"), bool):
+                errors.append(
+                    f"{qid}: each citation needs a boolean "
                     "'format_valid' field from the capture parser."
                 )
         if question["category"] == "out_of_scope":
             if not isinstance(record.get("out_of_scope_abstained"), bool):
-                raise SystemExit(
-                    f"{question['id']}: add out_of_scope_abstained as a "
+                errors.append(
+                    f"{qid}: add out_of_scope_abstained as a "
                     "human-checked boolean."
                 )
+
+    if errors:
+        raise SystemExit(
+            f"{len(errors)} problem(s) in the results file:\n- "
+            + "\n- ".join(errors)
+        )
+    return warnings
 
 
 def evaluate_faithfulness(
@@ -173,8 +210,10 @@ def main() -> int:
     result_data = load_json(args.results)
     questions = dataset.get("questions", [])
     records = result_data.get("records", [])
-    validate_records(questions, records)
+    warnings = validate_records(questions, records)
     records_by_id = {item["question_id"]: item for item in records}
+    for warning in warnings:
+        print(f"WARNING {warning}")
 
     if args.validate_only:
         print(f"Validated {len(records)} result records. No model calls made.")

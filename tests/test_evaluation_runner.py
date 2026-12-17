@@ -259,14 +259,13 @@ def test_resume_filter_rejects_non_list_saved_results():
 
 @pytest.mark.parametrize("invalid_state", [None, [], "invalid", 7])
 def test_resume_state_falls_back_when_saved_deepeval_is_not_an_object(invalid_state):
-    previous = {"judge_model": "gemini-2.5-flash", "results": []}
-    result_data = {"deepeval": invalid_state}
+    assert runner._get_deepeval_state({"deepeval": invalid_state}) == {}
 
-    saved_state = result_data.get("deepeval", {})
-    if not isinstance(saved_state, dict):
-        saved_state = {}
 
-    assert saved_state == {}
+def test_resume_state_preserves_valid_saved_deepeval_object():
+    saved_state = {"judge_model": "gemini-2.5-flash", "results": []}
+
+    assert runner._get_deepeval_state({"deepeval": saved_state}) is saved_state
 
 
 

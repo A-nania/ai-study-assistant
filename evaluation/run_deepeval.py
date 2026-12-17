@@ -453,6 +453,39 @@ def _human_review_metrics(
         },
     }
 
+def _stored_deepeval_mean(
+    questions: list[dict],
+    deepeval_data: dict[str, Any],
+) -> float | None:
+    """Return a judge mean only when every in-scope question has a valid score."""
+    expected_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+    results = deepeval_data.get("results", [])
+    if not isinstance(results, list):
+        raise SystemExit("deepeval.results must be a list.")
+
+    scores_by_id: dict[str, float] = {}
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        question_id = item.get("question_id")
+        if question_id not in expected_ids or question_id in scores_by_id:
+            continue
+        try:
+            score = float(item["score"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(score) and 0 <= score <= 1:
+            scores_by_id[question_id] = score
+
+    if set(scores_by_id) != expected_ids:
+        return None
+    return sum(scores_by_id.values()) / len(scores_by_id) if scores_by_id else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -467,7 +500,19 @@ def main() -> int:
         action="store_true",
         help="Validate the captured 30-question result file without calling Gemini.",
     )
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help=(
+            "Calculate and save deterministic metrics from captured and "
+            "reviewed data without calling Gemini. DeepEval mean is reported "
+            "only when all 25 in-scope judge scores already exist."
+        ),
+    )
     args = parser.parse_args()
+
+    if args.validate_only and args.report_only:
+        parser.error("--validate-only and --report-only cannot be used together.")
 
     dataset = load_json(args.questions)
     result_data = load_json(args.results)
@@ -480,13 +525,26 @@ def main() -> int:
         print(f"Validated {len(records)} result records. No model calls made.")
         return 0
 
-    mean, judge_results = evaluate_faithfulness(
-        questions,
-        records_by_id,
-        args.judge_model,
-        args.results,
-        result_data,
-    )
+    if args.report_only:
+        deepeval_data = result_data.get("deepeval", {})
+        if not isinstance(deepeval_data, dict):
+            raise SystemExit("deepeval must be an object.")
+        judge_results = deepeval_data.get("results", [])
+        mean = _stored_deepeval_mean(questions, deepeval_data)
+        effective_judge_model = (
+            deepeval_data.get("judge_model")
+            or result_data.get("judge_model")
+            or args.judge_model
+        )
+    else:
+        mean, judge_results = evaluate_faithfulness(
+            questions,
+            records_by_id,
+            args.judge_model,
+            args.results,
+            result_data,
+        )
+        effective_judge_model = args.judge_model
 
     in_scope = [
         q for q in questions if q["category"] != "out_of_scope"
@@ -553,12 +611,18 @@ def main() -> int:
     )
     result_data["human_review_progress"] = human_metrics["progress"]
 
-    result_data["run_status"] = (
-        "completed" if human_review_complete
-        else "deepeval_completed_human_review_pending"
-    )
+    deepeval_complete = mean is not None
+    if human_review_complete and deepeval_complete:
+        result_data["run_status"] = "completed"
+    elif human_review_complete:
+        result_data["run_status"] = "human_review_completed_deepeval_pending"
+    elif deepeval_complete:
+        result_data["run_status"] = "deepeval_completed_human_review_pending"
+    else:
+        result_data["run_status"] = "in_progress"
+
     result_data["run_date"] = datetime.now(UTC).isoformat()
-    result_data["judge_model"] = args.judge_model
+    result_data["judge_model"] = effective_judge_model
     result_data["summary"] = {
         "retrieval_recall_at_5": (
             round(retrieval_recall, 4)
@@ -592,11 +656,12 @@ def main() -> int:
             if abstention_checks and abstention_review_complete else None
         ),
     }
-    result_data["deepeval"] = {
-        "metric": "FaithfulnessMetric",
-        "judge_model": args.judge_model,
-        "results": judge_results,
-    }
+    if not args.report_only:
+        result_data["deepeval"] = {
+            "metric": "FaithfulnessMetric",
+            "judge_model": effective_judge_model,
+            "results": judge_results,
+        }
     result_data["notes"] = (
         "Retrieval and citation fields are calculated from captured outputs. "
         "Citation supports_claim, human_faithfulness_score, "
@@ -657,6 +722,11 @@ def main() -> int:
         f"Human review status: {result_data['human_review_status']} "
         f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} in-scope faithfulness scores)"
     )
+    if args.report_only and mean is None:
+        print(
+            "DeepEval status: pending (report-only mode does not call Gemini; "
+            "all 25 in-scope judge scores are not present)"
+        )
     print(f"Updated {args.results}")
     return 0
 

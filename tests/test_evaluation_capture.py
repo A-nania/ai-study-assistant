@@ -77,3 +77,44 @@ def test_retriever_can_return_ranked_page_ids_without_changing_context():
     assert "[Page 2]" in passages
     assert "[Page 3]" in passages
     assert "[Page 1]" not in passages
+
+def test_capture_unwraps_agent_tool_result_envelope():
+    passages = "[Page 2]\\nOUTLINE\\nConditionals\\nWhile-loops\\nPractice"
+    result = {
+        "reply": "The three topics are Conditionals, While-loops, and Practice. [Page 2]",
+        "actions": [
+            {
+                "tool": "Search Material",
+                "result": {
+                    "result": {
+                        "found": True,
+                        "query": "lecture outline topics",
+                        "passages": passages,
+                        "retrieved_pages": [2, 1, 13],
+                    }
+                },
+            }
+        ],
+    }
+
+    record = build_evaluation_record("N01", "What are the three main topics?", result)
+
+    assert record["retrieved_pages"] == [2, 1, 13]
+    assert record["retrieval_context"] == [passages]
+    assert record["citations"] == [
+        {"page": 2, "supports_claim": None, "format_valid": True}
+    ]
+
+
+def test_capture_detects_plain_text_page_references_as_unformatted_citations():
+    result = {
+        "reply": "According to pages 10 and 13 of the document, the approaches differ.",
+        "actions": [],
+    }
+
+    record = build_evaluation_record("H04", "Compare approaches.", result)
+
+    assert record["citations"] == [
+        {"page": 10, "supports_claim": None, "format_valid": False},
+        {"page": 13, "supports_claim": None, "format_valid": False},
+    ]

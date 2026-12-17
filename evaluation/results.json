@@ -8,7 +8,8 @@
   "summary": {
     "retrieval_recall_at_5": null,
     "question_hit_rate_at_5": null,
-    "faithfulness_mean": null,
+    "deepeval_faithfulness_mean": null,
+    "human_faithfulness_mean": null,
     "critical_unsupported_claims": null,
     "citation_accuracy": null,
     "out_of_scope_abstention_rate": null

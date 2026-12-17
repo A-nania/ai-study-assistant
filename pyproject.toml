@@ -3,6 +3,9 @@
 # PYTHONPATH by hand.
 pythonpath = ["."]
 testpaths = ["tests"]
+# DeepEval (evaluation/requirements.txt) registers a pytest plugin that crashes
+# at startup in some versions; the app's tests do not use it.
+addopts = "-p no:deepeval"
 
 [tool.ruff]
 target-version = "py311"

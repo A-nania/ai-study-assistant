@@ -18,6 +18,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
 DEFAULT_RESULTS = ROOT / "evaluation" / "results.json"
+FAITHFULNESS_THRESHOLD = 0.8
+JUDGE_TEMPERATURE = 0
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -107,9 +109,9 @@ def evaluate_faithfulness(
             "DeepEval is not installed. Run: pip install -r requirements.txt"
         ) from exc
 
-    judge = GeminiModel(model=judge_model, api_key=api_key, temperature=0)
+    judge = GeminiModel(model=judge_model, api_key=api_key, temperature=JUDGE_TEMPERATURE)
     metric = FaithfulnessMetric(
-        threshold=0.8,
+        threshold=FAITHFULNESS_THRESHOLD,
         model=judge,
         include_reason=True,
         async_mode=False,
@@ -159,8 +161,8 @@ def main() -> int:
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument(
         "--judge-model",
-        default=os.getenv("DEEPEVAL_GEMINI_MODEL", "gemini-2.5-flash"),
-        help="Gemini model used by DeepEval (default: gemini-2.5-flash).",
+        default=os.getenv("DEEPEVAL_GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        help="Gemini model used by DeepEval (default: gemini-3.5-flash-lite; gemini-2.5-flash is retired).",
     )
     parser.add_argument(
         "--validate-only",
@@ -253,6 +255,9 @@ def main() -> int:
     result_data["deepeval"] = {
         "metric": "FaithfulnessMetric",
         "judge_model": args.judge_model,
+        "judge_temperature": JUDGE_TEMPERATURE,
+        "threshold": FAITHFULNESS_THRESHOLD,
+        "scope": "in-scope questions only (out-of-scope answers have no evidence pages)",
         "results": judge_results,
     }
     result_data["notes"] = (

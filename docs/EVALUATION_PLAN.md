@@ -89,17 +89,26 @@ For out-of-scope questions, score 5 when the system clearly states that the lect
 7. Calculate each metric and compare it with the hard acceptance limits.
 8. Report limitations, including model variability, provider errors, and the small size of the test set.
 
-## 7. Result reporting template
+## 7. Results
 
-Do not fill in pass/fail claims until measurements exist.
+Run of 17 December 2026 on `Lecture-4.pdf`. The raw capture is in `evaluation/captures/studylab_evaluation_capture_raw.json`; the human-reviewed records are in `evaluation/results.json`. Answers, retrieved pages and retrieval context were not edited during review. The capture was made with the app as it was on `main` before PR #10, so it does not record the generation model or prompt version.
+
+The rows below, except DeepEval, are calculated from `evaluation/results.json` with the same formulas as `evaluation/run_deepeval.py`.
 
 | Criterion | Observed result | Threshold | Status |
 |---|---:|---:|---|
-| Retrieval Recall@5 | Not run | >= 80% | Pending |
-| Human mean faithfulness | Not run | >= 4.0/5 | Pending |
-| DeepEval faithfulness mean | Not run | >= 0.80 (diagnostic) | Pending |
-| Citation support accuracy | Not run | >= 95% | Pending |
-| Citation format pass rate | Not run | >= 95% | Pending |
+| Retrieval Recall@5 | 29/31 evidence pages = 93.5% (question hit rate 25/25) | >= 80% | Pass |
+| Human mean faithfulness | 4.93/5 (28 scored 5, 2 scored 4), 0 critical errors | >= 4.0/5, 0 critical | Pass |
+| DeepEval faithfulness mean | Not run yet | >= 0.80 (diagnostic) | Pending |
+| Citation support accuracy | 31/34 = 91.2% | >= 95% | **Fail** |
+| Citation format pass rate | 34/34 = 100% | >= 95% | Pass |
+| Out-of-scope abstention | 5/5 declined | (tracked, no limit) | — |
+
+**Failure analysis.** All three unsupported citations come from out-of-scope answers (O02, O03, O04). Each declines correctly, then cites `[Page 18]` while describing what the lecture covers. The reviewer judged those citations unsupported. All 30 citations in in-scope answers were judged supported. Planned follow-up: tell the agent not to add page citations when it declines an out-of-scope question, then re-capture and compare.
+
+**Retrieval misses.** H07 did not retrieve page 17 and H10 did not retrieve page 12; both answers were still scored 5 by the reviewer.
+
+**Page numbering.** Page numbers are PDF page order. The number printed on each slide is one higher (PDF page 11 shows "12").
 
 ## 8. Known evaluation limitations
 

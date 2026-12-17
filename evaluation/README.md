@@ -5,7 +5,8 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 ## Files
 
 - `test_questions.json`: 30 questions based on `Lecture-4.pdf` (15 normal, 10 hard, 5 out-of-scope).
-- `results.json`: final reviewed results and metrics. It starts empty.
+- `captures/studylab_evaluation_capture_raw.json`: the raw capture exactly as downloaded from the app, before human review. Keep it unchanged.
+- `results.json`: the same 30 records with human review added. `run_deepeval.py` adds the metric summary and DeepEval scores to this file.
 - `run_deepeval.py`: validates reviewed results, calculates retrieval/citation metrics, and runs DeepEval faithfulness scoring.
 - `../docs/EVALUATION_PLAN.md`: criteria, hard limits, rubric, methods, and test procedure.
 
@@ -67,10 +68,14 @@ python evaluation/run_deepeval.py
 Optional judge model:
 
 ```powershell
-python evaluation/run_deepeval.py --judge-model gemini-2.5-flash
+python evaluation/run_deepeval.py --judge-model gemini-3.5-flash
 ```
 
-DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured retrieval context. The runner updates `results.json` with scores and reasons.
+The default judge is `gemini-3.5-flash-lite`, the same model StudyLab uses to generate answers, so it may judge its own output leniently. Use a different model with `--judge-model` when one is available, and report which judge was used.
+
+DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured retrieval context. The runner updates `results.json` with scores and reasons, and records the judge model, temperature and threshold.
+
+The app's tests run with plain `python -m pytest`: `pyproject.toml` turns off DeepEval's pytest plugin, which crashes at startup in some DeepEval versions.
 
 ## Metrics and interpretation
 

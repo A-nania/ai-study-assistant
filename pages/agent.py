@@ -13,6 +13,10 @@ from ui import render_page_header
 
 
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
+PAGE_CITATION_RE = re.compile(
+    r"\[Page (\d+)(?:, Part \d+)?\]|\\bpages?\\s+\\d+(?:(?:\\s*,\\s*|\\s+and\\s+)\\d+)*",
+    re.IGNORECASE,
+)
 
 
 def _reset_agent_conversation(doc_hash: str) -> None:
@@ -55,38 +59,50 @@ def _student_safe_tool_result(tool_name: str, result):
     return result
 
 
+def _tool_payload(action: dict) -> dict:
+    """Unwrap the standard result envelope returned by _execute_tool."""
+    result = action.get("result", {})
+    if not isinstance(result, dict):
+        return {}
+    payload = result.get("result", result)
+    return payload if isinstance(payload, dict) else {}
+
+
 def _extract_retrieval(actions: list[dict]) -> tuple[list[int], list[str]]:
-    """Extract exact search passages and page markers from agent tool results."""
+    """Extract exact search passages and ranked page IDs from tool actions."""
     contexts: list[str] = []
+    ranked_pages: list[int] = []
+
     for action in actions:
         tool_name = str(action.get("tool", "")).lower()
-        result = action.get("result", {})
-        if "search material" not in tool_name or not isinstance(result, dict):
+        if "search material" not in tool_name:
             continue
-        passages = result.get("passages")
+
+        # _execute_tool wraps successful tool output as {"result": payload}.
+        # Handle both wrapped and unwrapped shapes for backwards compatibility.
+        payload = _tool_payload(action)
+        passages = payload.get("passages")
         if isinstance(passages, str) and passages.strip():
             contexts.append(passages)
 
-    ranked_pages: list[int] = []
-    for action in actions:
-        tool_name = str(action.get("tool", "")).lower()
-        result = action.get("result", {})
-        if "search material" not in tool_name or not isinstance(result, dict):
-            continue
-        page_ids = result.get("retrieved_pages", [])
+        page_ids = payload.get("retrieved_pages", [])
         if isinstance(page_ids, list):
             for page_number in page_ids:
-                if isinstance(page_number, int) and page_number not in ranked_pages:
+                if (
+                    isinstance(page_number, int)
+                    and not isinstance(page_number, bool)
+                    and page_number not in ranked_pages
+                ):
                     ranked_pages.append(page_number)
 
-    # Fallback is for older tool results only. New search results carry the
-    # actual TF-IDF ranking explicitly; passage order is not ranking order.
+    # Fallback only for older tool results without explicit ranked page IDs.
     if not ranked_pages:
         for context in contexts:
             for match in PAGE_MARKER_RE.finditer(context):
                 page_number = int(match.group(1))
                 if page_number not in ranked_pages:
                     ranked_pages.append(page_number)
+
     return ranked_pages, contexts
 
 
@@ -100,11 +116,19 @@ def build_evaluation_record(
     actions = result.get("actions", [])
     retrieved_pages, retrieval_context = _extract_retrieval(actions)
 
-    cited_pages = []
-    for match in PAGE_MARKER_RE.finditer(reply):
-        page_number = int(match.group(1))
-        if page_number not in cited_pages:
-            cited_pages.append(page_number)
+    citations_by_page: dict[int, bool] = {}
+    for match in PAGE_CITATION_RE.finditer(reply):
+        if match.group(1):
+            page_numbers = [int(match.group(1))]
+            format_valid = True
+        else:
+            page_numbers = [
+                int(value) for value in re.findall(r"\d+", match.group(0))
+            ]
+            format_valid = False
+
+        for page_number in page_numbers:
+            citations_by_page.setdefault(page_number, format_valid)
 
     record = {
         "question_id": question_id,
@@ -112,8 +136,12 @@ def build_evaluation_record(
         "retrieved_pages": retrieved_pages,
         "retrieval_context": retrieval_context,
         "citations": [
-            {"page": page_number, "supports_claim": None}
-            for page_number in cited_pages
+            {
+                "page": page_number,
+                "supports_claim": None,
+                "format_valid": format_valid,
+            }
+            for page_number, format_valid in citations_by_page.items()
         ],
         "human_faithfulness_score": None,
         "critical_unsupported_claim": None,
@@ -176,7 +204,16 @@ def render(
         st.caption(f"{len(records)} test responses captured in this session.")
         if records:
             export_payload = {
-                "run_status": "capture_in_progress",
+                "run_status": (
+                    "capture_complete"
+                    if {
+                        item.get("id") for item in capture_questions
+                        if item.get("id")
+                    }.issubset({
+                        record.get("question_id") for record in records
+                    })
+                    else "capture_in_progress"
+                ),
                 "records": records,
             }
             st.download_button(

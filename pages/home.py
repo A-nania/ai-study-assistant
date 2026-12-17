@@ -49,6 +49,7 @@ def _status_strip(doc_loaded: bool) -> None:
     if doc_loaded:
         filename = st.session_state.get("file_name", "Untitled material")
         status = f"Active: {html.escape(filename)}"
+        status_class = "sf-status-name is-active"
         pages = len(st.session_state.get("pages", []))
         words = int(st.session_state.get("word_count", 0) or 0)
         pills = (
@@ -73,13 +74,15 @@ def _status_strip(doc_loaded: bool) -> None:
                 pass
     else:
         status = "No document loaded"
-        pills = '<span class="sf-status-pill">PDF · DOCX · TXT · max 25 MB</span>'
+        status_class = "sf-status-name"
+        # The upload box already states the accepted types and size limit.
+        pills = ""
 
     st.markdown(
         '<div class="sf-status-strip">'
         '<div class="sf-status-left"><span class="sf-live-dot"></span>'
         f'<span>{html.escape(today)}</span><span>·</span>'
-        f'<span class="sf-status-name">{status}</span></div>'
+        f'<span class="{status_class}">{status}</span></div>'
         f'<div class="sf-status-right">{pills}</div></div>',
         unsafe_allow_html=True,
     )
@@ -98,8 +101,7 @@ def _hero() -> None:
 def _render_upload_spotlight() -> None:
     with st.container(key="home_spotlight"):
         st.markdown(
-            '<div class="sf-spotlight-label">＋ &nbsp; Upload Study Material '
-            '(PDF, DOCX, TXT · max 25 MB)</div>',
+            '<div class="sf-spotlight-label">＋ &nbsp; Upload Study Material</div>',
             unsafe_allow_html=True,
         )
         uploaded = st.file_uploader(
@@ -227,4 +229,6 @@ def render(doc_loaded: bool) -> None:
         _render_active_spotlight()
     else:
         _render_upload_spotlight()
+        # Tool shortcuts only work with a document; the sidebar lists them anyway.
+        return
     _render_study_tool_pills(doc_loaded)

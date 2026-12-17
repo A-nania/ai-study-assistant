@@ -84,6 +84,14 @@ NAV_GROUPS = {
             "desc": "Test your knowledge with adaptive questions and flashcards.",
         },
     ],
+    "AI AGENT": [
+        {
+            "name": "Agent Mode",
+            "icon": ":material/auto_awesome:",
+            "desc": "Ask questions; the agent searches the document and can build a quiz.",
+            "key": "nav_agent_mode",
+        },
+    ],
 }
 
 
@@ -91,7 +99,7 @@ ALL_TOOLS = [
     page
     for group in NAV_GROUPS.values()
     for page in group
-    if page["name"] != "Home"
+    if page["name"] not in {"Home", "Agent Mode"}
 ]
 
 
@@ -1118,6 +1126,15 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
     stroke: currentColor !important;
 }
 
+/* Final polish: left-align the sidebar menu, ease the heading spacing,
+   and highlight the active document's name. */
+section[data-testid="stSidebar"] [class*="st-key-nav_"] .stButton > button,
+section[data-testid="stSidebar"] [class*="st-key-nav_"] .stButton > button > div {
+    justify-content: flex-start !important;
+    text-align: left !important;
+}
+.sf-home-center h1 { letter-spacing: -.03em !important; }
+.sf-status-name.is-active { color: #5EEAD4 !important; font-weight: 650 !important; }
 </style>
         """,
         unsafe_allow_html=True,
@@ -1223,7 +1240,7 @@ def render_sidebar(doc_loaded: bool):
                 if st.button(
                     page["name"],
                     icon=page["icon"],
-                    key=f"nav_{page['name']}",
+                    key=page.get("key", f"nav_{page['name']}"),
                     type="primary" if active else "secondary",
                     use_container_width=True,
                 ):

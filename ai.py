@@ -517,12 +517,21 @@ def verify_quote_in_page(
 
 _RETRIEVAL_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_+-]{1,}", re.IGNORECASE)
 _RETRIEVAL_STOPWORDS = {
-    "about", "after", "again", "also", "among", "and", "because", "before",
-    "being", "between", "both", "can", "could", "does", "explain", "for",
-    "from", "have", "how", "into", "more", "most", "other", "over", "same",
-    "some", "such", "than", "that", "their", "them", "then", "there",
-    "these", "they", "this", "those", "through", "under", "using", "very",
-    "what", "when", "where", "which", "while", "why", "with", "would", "your",
+    # Common function words carry little topical meaning. Filtering them
+    # prevents generic overlap (for example, "is", "the", or "of") from
+    # making an unrelated page look relevant to an out-of-scope question.
+    "a", "about", "after", "again", "also", "among", "an", "and", "are",
+    "as", "at", "because", "been", "before", "being", "between", "both",
+    "but", "by", "can", "could", "did", "do", "does", "during", "each",
+    "explain", "few", "for", "from", "had", "has", "have", "he", "her",
+    "here", "him", "his", "how", "i", "if", "in", "into", "is", "it",
+    "its", "may", "me", "more", "most", "my", "no", "nor", "not", "of",
+    "on", "once", "only", "or", "other", "our", "out", "over", "own",
+    "same", "she", "so", "some", "such", "than", "that", "the", "their",
+    "them", "then", "there", "these", "they", "this", "those", "through",
+    "to", "too", "under", "up", "us", "using", "very", "was", "we", "were",
+    "what", "when", "where", "which", "while", "why", "will", "with",
+    "would", "you", "your",
 }
 
 

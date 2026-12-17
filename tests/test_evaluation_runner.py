@@ -105,6 +105,7 @@ def test_validation_rejects_duplicate_dataset_question_ids():
         ("question", "", "question must be a non-empty string"),
         ("evidence_pages", [True], "evidence_pages"),
         ("evidence_pages", ["3"], "evidence_pages"),
+        ("evidence_pages", [], "at least one expected evidence page"),
     ],
 )
 def test_validation_rejects_invalid_dataset_question_fields(

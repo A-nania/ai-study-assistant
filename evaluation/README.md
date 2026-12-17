@@ -58,7 +58,17 @@ python evaluation/run_deepeval.py --validate-only
 
 This checks that all 30 questions have a corresponding result and that required human annotations are complete. It makes no model calls.
 
-## 5. Run DeepEval
+## 5. Generate the deterministic report without Gemini
+
+```powershell
+python evaluation/run_deepeval.py --report-only
+```
+
+This calculates retrieval, citation, and human-review metrics from the captured records and saves the report without calling Gemini. It preserves any existing DeepEval results. The DeepEval mean remains unavailable unless all 25 in-scope judge scores are already present; report-only mode never fills in or estimates those scores.
+
+Use this mode after completing human review when you want the report updated without spending API quota.
+
+## 6. Run DeepEval
 
 ```powershell
 python evaluation/run_deepeval.py

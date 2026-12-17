@@ -74,6 +74,48 @@ def test_main_rejects_invalid_top_level_json_structures(
         runner.main()
 
 
+@pytest.mark.parametrize(
+    "bad_question",
+    [None, [], "not a question", {}, {"id": ["N01"]}, {"id": "   "}],
+)
+def test_validation_rejects_malformed_dataset_questions(bad_question):
+    questions = _questions()
+    questions[0] = bad_question
+    records = [_record(question) for question in _questions()]
+
+    with pytest.raises(SystemExit, match="Question at index 0"):
+        validate_records(questions, records)
+
+
+def test_validation_rejects_duplicate_dataset_question_ids():
+    questions = _questions()
+    questions[1]["id"] = questions[0]["id"]
+    records = [_record(question) for question in _questions()]
+
+    with pytest.raises(SystemExit, match="unique id"):
+        validate_records(questions, records)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("category", "unknown", "category"),
+        ("question", "", "question must be a non-empty string"),
+        ("evidence_pages", [True], "evidence_pages"),
+        ("evidence_pages", ["3"], "evidence_pages"),
+    ],
+)
+def test_validation_rejects_invalid_dataset_question_fields(
+    field, value, message
+):
+    questions = _questions()
+    questions[0][field] = value
+    records = [_record(question) for question in _questions()]
+
+    with pytest.raises(SystemExit, match=message):
+        validate_records(questions, records)
+
+
 def test_validation_rejects_missing_question_records():
     questions = _questions()
     records = [_record(question) for question in questions[:-1]]

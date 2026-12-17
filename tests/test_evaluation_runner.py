@@ -105,6 +105,7 @@ def test_validation_rejects_duplicate_dataset_question_ids():
         ("question", "", "question must be a non-empty string"),
         ("evidence_pages", [True], "evidence_pages"),
         ("evidence_pages", ["3"], "evidence_pages"),
+        ("evidence_pages", [19], "page numbers from 1 to 18"),
         ("evidence_pages", [], "at least one expected evidence page"),
     ],
 )
@@ -165,6 +166,26 @@ def test_validation_rejects_citation_without_format_status():
     with pytest.raises(SystemExit, match="format_valid"):
         validate_records(questions, records)
 
+
+
+@pytest.mark.parametrize("bad_page", [19, 100])
+def test_validation_rejects_retrieved_pages_beyond_document(bad_page):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["retrieved_pages"] = [bad_page]
+
+    with pytest.raises(SystemExit, match="page numbers from 1 to 18"):
+        validate_records(questions, records)
+
+
+@pytest.mark.parametrize("bad_page", [19, 100])
+def test_validation_rejects_citation_pages_beyond_document(bad_page):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["citations"][0]["page"] = bad_page
+
+    with pytest.raises(SystemExit, match="page number from 1 to 18"):
+        validate_records(questions, records)
 
 
 @pytest.mark.parametrize("bad_page", [0, -1, True, "3", [], {}])

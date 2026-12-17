@@ -48,6 +48,28 @@ def test_validation_rejects_missing_question_records():
         validate_records(questions, records)
 
 
+@pytest.mark.parametrize(
+    "bad_record",
+    [
+        None,
+        [],
+        "not a record",
+        {},
+        {"question_id": ["N01"]},
+        {"question_id": {"id": "N01"}},
+        {"question_id": ""},
+        {"question_id": "   "},
+    ],
+)
+def test_validation_rejects_malformed_result_records(bad_record):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0] = bad_record
+
+    with pytest.raises(SystemExit, match="Result record at index 0"):
+        validate_records(questions, records)
+
+
 def test_validation_rejects_invalid_human_score():
     questions = _questions()
     records = [_record(question) for question in questions]

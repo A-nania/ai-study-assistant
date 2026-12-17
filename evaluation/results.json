@@ -390,7 +390,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": 5,
       "critical_unsupported_claim": false
     },
     {
@@ -417,7 +417,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": 5,
       "critical_unsupported_claim": false
     },
     {
@@ -581,7 +581,7 @@
         "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
       ],
       "citations": [],
-      "human_faithfulness_score": 5,
+      "human_faithfulness_score": null,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -607,7 +607,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": null,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -633,7 +633,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": null,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -659,7 +659,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": null,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -683,7 +683,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": 4,
+      "human_faithfulness_score": null,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     }

@@ -51,7 +51,8 @@ def _validate_questions(questions: list[dict]) -> None:
             raise SystemExit("Each dataset question must have a unique id.")
         seen_ids.add(question_id)
 
-        if question.get("category") not in valid_categories:
+        category = question.get("category")
+        if not isinstance(category, str) or category not in valid_categories:
             raise SystemExit(
                 f"{question_id}: category must be normal, hard, or out_of_scope."
             )

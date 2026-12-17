@@ -10,9 +10,15 @@ from typing import Any
 
 from google.genai import types
 
-from ai import generate_quiz, get_client, retrieve_relevant_pages
+from ai import (
+    _friendly_ai_error,
+    _is_retryable_error,
+    generate_quiz,
+    get_client,
+    retrieve_relevant_pages,
+)
 from config import settings
-from core.errors import safe_user_message
+from core.errors import AIServiceError, safe_user_message
 
 
 logger = logging.getLogger(__name__)
@@ -25,24 +31,11 @@ RETRIEVAL_CHAR_LIMIT = 9_000
 MAX_API_ATTEMPTS = 3
 RETRY_DELAYS = (2, 4)
 
-RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
-
 # English words spelled only with A-D. In lower or mixed case they are read
 # as chat, not as compact quiz answers; typed in capitals they still count.
 _ANSWER_LIKE_WORDS = frozenset({
     "ad", "add", "baa", "bad", "cab", "cad", "dab", "dad", "abba", "dada",
 })
-
-RETRYABLE_ERROR_MARKERS = (
-    "RESOURCE_EXHAUSTED",
-    "UNAVAILABLE",
-    "INTERNAL",
-    "DEADLINE_EXCEEDED",
-    "SERVICE_UNAVAILABLE",
-    "SERVER_ERROR",
-    "TEMPORARILY UNAVAILABLE",
-    "TOO MANY REQUESTS",
-)
 
 
 AGENT_SYSTEM_INSTRUCTION = """
@@ -76,29 +69,11 @@ Rules:
 - Give the student a concise answer and explain useful next steps.
 - When a quiz tool returns questions, include the actual questions
   and answer options in your final response.
-- Never reveal quiz answers or explanations unless the student asks
-  to see them.
+- Quiz tool results do not include the answer key. Never guess or state
+  which answers are correct; the application grades submitted answers and
+  shows the correct answers with explanations.
 - Never grade a quiz or invent a score. The application grades quizzes.
 """
-
-
-def _get_error_code(error: Exception) -> int | None:
-    """Extract an HTTP-style status code when the SDK exposes one."""
-    for attribute in ("code", "status_code"):
-        value = getattr(error, attribute, None)
-        if isinstance(value, int):
-            return value
-    return None
-
-
-def _is_retryable_error(error: Exception) -> bool:
-    """Identify temporary API failures."""
-    code = _get_error_code(error)
-    if code in RETRYABLE_STATUS_CODES:
-        return True
-
-    message = str(error).upper()
-    return any(marker in message for marker in RETRYABLE_ERROR_MARKERS)
 
 
 def _generate_with_retry(client, **kwargs):
@@ -115,7 +90,7 @@ def _generate_with_retry(client, **kwargs):
                     attempt + 1,
                     safe_user_message(error),
                 )
-                raise
+                raise AIServiceError(_friendly_ai_error(error)) from error
 
             delay = RETRY_DELAYS[attempt]
             logger.warning(
@@ -316,6 +291,22 @@ def _execute_tool(
     except Exception as error:
         logger.exception("Agent tool execution failed: %s", name)
         return {"error": safe_user_message(error)}
+
+
+_ANSWER_KEY_FIELDS = frozenset({"correct_index", "explanation"})
+
+
+def _without_answer_key(value: Any) -> Any:
+    """Return a copy of a tool result with quiz answers and explanations removed."""
+    if isinstance(value, dict):
+        return {
+            key: _without_answer_key(item)
+            for key, item in value.items()
+            if key not in _ANSWER_KEY_FIELDS
+        }
+    if isinstance(value, list):
+        return [_without_answer_key(item) for item in value]
+    return value
 
 
 def _history_to_contents(
@@ -844,10 +835,13 @@ def run_agent(
                 }
             )
 
+            # The full result, answer key included, stays in `actions` so the
+            # application can grade the quiz locally. Gemini only receives a
+            # copy without answers, so it cannot reveal them in chat.
             function_response_parts.append(
                 types.Part.from_function_response(
                     name=name,
-                    response=tool_result,
+                    response=_without_answer_key(tool_result),
                 )
             )
 

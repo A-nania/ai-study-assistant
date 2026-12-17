@@ -52,6 +52,11 @@ logger = logging.getLogger(__name__)
 MODEL_ID = settings.model_id
 CHUNK_CHAR_LIMIT = settings.chunk_char_limit
 CONTEXT_PREPARATION_WORKERS = 2
+# Upper bound on Gemini requests used to condense one long document. Very
+# long documents get larger sections instead of more requests.
+MAX_CONTEXT_CHUNKS = 12
+# Student notes longer than this are shortened before comparison.
+MAX_NOTES_CHARS = 12_000
 MAX_RETRIES = settings.max_retries
 
 T = TypeVar("T", bound=BaseModel)
@@ -79,19 +84,31 @@ def get_client() -> genai.Client:
     )
 
 
+_RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+_RETRYABLE_CODE_RE = re.compile(r"\b(?:429|500|502|503|504)\b")
+
+
 def _is_retryable_error(error: Exception) -> bool:
     """Identify temporary API failures that are safe to retry."""
 
+    for attribute in ("status_code", "code"):
+        value = getattr(error, attribute, None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value in _RETRYABLE_STATUS_CODES
+
     message = str(error).lower()
 
+    # Match status codes as whole numbers, so text such as "5000 tokens"
+    # is not mistaken for an HTTP 500 error.
+    if _RETRYABLE_CODE_RE.search(message):
+        return True
+
     retryable_terms = (
-        "503",
-        "500",
-        "502",
-        "504",
-        "429",
         "unavailable",
         "resource exhausted",
+        "resource_exhausted",
+        "deadline_exceeded",
+        "too many requests",
         "rate limit",
         "deadline exceeded",
         "timed out",
@@ -431,12 +448,20 @@ def _prepare_long_context(
     except Exception:
         cache = None
 
+    # Grow the section size for very long documents so the number of Gemini
+    # requests stays bounded (about MAX_CONTEXT_CHUNKS) instead of growing
+    # with document length.
+    chunk_limit = max(
+        CHUNK_CHAR_LIMIT,
+        -(-len(formatted_text) // MAX_CONTEXT_CHUNKS),
+    )
+
     if pages:
-        chunks = chunk_pages(pages)
+        chunks = chunk_pages(pages, max_chars=chunk_limit)
     else:
         chunks = [
-            formatted_text[index:index + CHUNK_CHAR_LIMIT]
-            for index in range(0, len(formatted_text), CHUNK_CHAR_LIMIT)
+            formatted_text[index:index + chunk_limit]
+            for index in range(0, len(formatted_text), chunk_limit)
         ]
 
     def summarize_chunk(item: tuple[int, str]) -> str:
@@ -1329,11 +1354,12 @@ def generate_flashcards(
         return result
 
     except Exception as first_error:
-        # Only attempt a smaller fallback for temporary API problems
-        # or output-format failures. Configuration errors should surface.
-        should_fallback = (
-            _is_retryable_error(first_error)
-            or isinstance(first_error, ValueError)
+        # A provider outage has already been retried inside _generate_text;
+        # retrying it again here would only add more waiting. Fall back only
+        # when the output itself was unusable (wrong format or card count).
+        should_fallback = isinstance(first_error, ValueError) or (
+            isinstance(first_error, AIServiceError)
+            and isinstance(first_error.__cause__, ValueError)
         )
 
         if not should_fallback:
@@ -1434,7 +1460,7 @@ OFFICIAL SOURCE:
 {source}
 
 STUDENT NOTES:
-{student_notes[:12000]}
+{student_notes[:MAX_NOTES_CHARS]}
 """
 
     result = _generate_structured(client, prompt, NotesDiffReport)

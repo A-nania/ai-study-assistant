@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -10,8 +11,11 @@ import streamlit as st
 
 from agent import run_agent
 from ai import get_client
+from core.errors import safe_user_message
 from ui import render_page_header
 
+
+logger = logging.getLogger(__name__)
 
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
 PAGE_CITATION_RE = re.compile(
@@ -422,8 +426,9 @@ def render(
 
         st.rerun()
 
-    except Exception:
+    except Exception as error:
+        logger.exception("Agent Mode request failed.")
         st.error(
-            "The agent couldn't complete that request. "
+            f"The agent couldn't complete that request: {safe_user_message(error)} "
             "Your previous conversation has been preserved."
         )

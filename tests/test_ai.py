@@ -453,3 +453,73 @@ def test_page_retriever_keeps_plain_marker_for_short_pages():
     result = retrieve_relevant_pages(pages, "mitochondria", max_chars=500)
 
     assert result.startswith("[Page 7]\n")
+
+
+class _StatusError(Exception):
+    def __init__(self, message, status_code):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (_StatusError("Service unavailable", 503), True),
+        (_StatusError("Bad request", 400), False),
+        (Exception("429 RESOURCE_EXHAUSTED"), True),
+        (Exception("The prompt exceeds 5000 tokens"), False),
+        (Exception("Request timed out"), True),
+    ],
+)
+def test_retryable_error_detection(error, expected):
+    assert ai._is_retryable_error(error) is expected
+
+
+def test_long_document_context_uses_a_bounded_number_of_requests(monkeypatch):
+    calls = []
+
+    def fake_generate_text(client, prompt, **kwargs):
+        calls.append(prompt)
+        return "condensed notes [Page 1]"
+
+    monkeypatch.setattr(ai, "_generate_text", fake_generate_text)
+    monkeypatch.setattr(ai, "_get_context_cache", lambda: {})
+
+    pages = [{"page": number, "text": "word " * 2_000} for number in range(1, 301)]
+    formatted_text = "\n\n".join(f"[Page {p['page']}]\n{p['text']}" for p in pages)
+
+    ai._prepare_long_context(object(), formatted_text, pages)
+
+    assert len(calls) <= ai.MAX_CONTEXT_CHUNKS + 1
+
+
+def test_flashcards_do_not_retry_again_after_provider_outage(monkeypatch):
+    calls = []
+
+    def failing_generate_structured(client, prompt, schema):
+        calls.append(prompt)
+        raise ai.AIServiceError("Gemini is still unavailable.") from Exception("503")
+
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_generate_structured", failing_generate_structured)
+
+    with pytest.raises(ai.AIServiceError):
+        ai.generate_flashcards("[Page 1]\nCells", [], pages=[{"page": 1, "text": "Cells"}])
+
+    assert len(calls) == 1
+
+
+def test_flashcards_fall_back_once_after_unusable_output(monkeypatch):
+    calls = []
+
+    def bad_format(client, prompt, schema):
+        calls.append(prompt)
+        raise ai.AIServiceError("Invalid format twice.") from ValueError("bad json")
+
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_generate_structured", bad_format)
+
+    with pytest.raises(ai.AIServiceError):
+        ai.generate_flashcards("[Page 1]\nCells", [], pages=[{"page": 1, "text": "Cells"}])
+
+    assert len(calls) == 2

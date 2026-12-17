@@ -1,0 +1,312 @@
+{
+  "source_document": "Lecture-4.pdf",
+  "course": "CSE 1061 Introduction to Computing",
+  "page_numbering": "1-based PDF page order",
+  "total_questions": 30,
+  "counts": {
+    "normal": 15,
+    "hard": 10,
+    "out_of_scope": 5
+  },
+  "questions": [
+    {
+      "id": "N01",
+      "category": "normal",
+      "question": "What are the three main topics listed in the lecture outline?",
+      "expected_answer": "Conditionals, while-loops, and practice.",
+      "evidence_pages": [
+        2
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N02",
+      "category": "normal",
+      "question": "Which three robot checks are shown for detecting whether a wall blocks movement?",
+      "expected_answer": "The lecture shows hubo.front_is_clear(), hubo.left_is_clear(), and hubo.right_is_clear().",
+      "evidence_pages": [
+        3
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N03",
+      "category": "normal",
+      "question": "What values are shown for front, left, and right clearance in the example?",
+      "expected_answer": "Front is False; left is True; right is True.",
+      "evidence_pages": [
+        3
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N04",
+      "category": "normal",
+      "question": "What command creates a world with 9 avenues and 7 streets?",
+      "expected_answer": "create_world(avenues = 9, streets = 7).",
+      "evidence_pages": [
+        4
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N05",
+      "category": "normal",
+      "question": "What is the goal of Problem 8, Harvest4?",
+      "expected_answer": "Modify the Harvest2 program so it works for harvest3.wld and still works for the original harvest.wld world.",
+      "evidence_pages": [
+        6
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N06",
+      "category": "normal",
+      "question": "What should the Plant1 robot do when a location already contains a potato?",
+      "expected_answer": "It should skip that location instead of planting another potato.",
+      "evidence_pages": [
+        8
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N07",
+      "category": "normal",
+      "question": "How many beepers does the lecture suggest giving the robot for Plant1?",
+      "expected_answer": "The example creates it with Robot(beepers=36).",
+      "evidence_pages": [
+        8
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N08",
+      "category": "normal",
+      "question": "Which three race-course world files are listed for Hurdles3?",
+      "expected_answer": "hurdles1.wld, hurdles2.wld, and hurdles3.wld.",
+      "evidence_pages": [
+        10,
+        11
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N09",
+      "category": "normal",
+      "question": "How does the robot know it has reached the finish line in Hurdles3?",
+      "expected_answer": "It reaches a position with a beeper.",
+      "evidence_pages": [
+        10
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N10",
+      "category": "normal",
+      "question": "What maximum race length assumption is stated for Hurdles3?",
+      "expected_answer": "There are no races longer than 20 units.",
+      "evidence_pages": [
+        10
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N11",
+      "category": "normal",
+      "question": "What function name is introduced for jumping over one hurdle?",
+      "expected_answer": "jump_one_hurdle().",
+      "evidence_pages": [
+        12
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N12",
+      "category": "normal",
+      "question": "Which condition is used in the Hurdles4 while-loop homework?",
+      "expected_answer": "The homework specifies using hubo.on_beeper() in a while loop.",
+      "evidence_pages": [
+        13
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N13",
+      "category": "normal",
+      "question": "What is the main extra requirement in Harvest5 compared with Harvest4?",
+      "expected_answer": "It must handle more than one carrot at a location and harvest all carrots.",
+      "evidence_pages": [
+        14
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N14",
+      "category": "normal",
+      "question": "What does ZigZag2 ask the robot to do?",
+      "expected_answer": "Visit an empty world of any size in a zigzag pattern.",
+      "evidence_pages": [
+        16
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "N15",
+      "category": "normal",
+      "question": "Which basic programming constructs are summarized on the final slide?",
+      "expected_answer": "Conditionals, for-loops, while-loops, assignment, and functions.",
+      "evidence_pages": [
+        18
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H01",
+      "category": "hard",
+      "question": "Explain how Harvest4's compatibility requirement differs from simply solving harvest3.wld.",
+      "expected_answer": "The modified Harvest2 program must work on harvest3.wld while also continuing to work on the original harvest.wld.",
+      "evidence_pages": [
+        6
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H02",
+      "category": "hard",
+      "question": "A Plant1 solution plants on every square without checking for an existing potato. Which requirement does it violate, and what setup detail should also be considered?",
+      "expected_answer": "It violates the requirement to skip spots that already contain a potato. The lecture suggests creating the robot with 36 beepers using Robot(beepers=36).",
+      "evidence_pages": [
+        8
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H03",
+      "category": "hard",
+      "question": "Why does Hurdles3 use a beeper to identify the finish rather than relying only on a fixed race length?",
+      "expected_answer": "The race courses can have different lengths; the robot detects the finish when it reaches a position containing a beeper. The lecture assumes races are no longer than 20 units.",
+      "evidence_pages": [
+        10
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H04",
+      "category": "hard",
+      "question": "What is the conceptual difference between the Hurdles3 and Hurdles4 homework approaches to deciding when to stop?",
+      "expected_answer": "Hurdles3 describes races of varying lengths and a beeper at the finish; Hurdles4 specifically asks to rewrite the solution with a while loop using hubo.on_beeper() instead of a fixed-length for-loop.",
+      "evidence_pages": [
+        10,
+        13
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H05",
+      "category": "hard",
+      "question": "A Harvest5 program collects only one carrot from each occupied location. Why is that insufficient?",
+      "expected_answer": "Harvest5 requires collecting all carrots, including locations with more than one carrot, and must continue to work for the earlier harvest1.wld and harvest3.wld worlds.",
+      "evidence_pages": [
+        14
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H06",
+      "category": "hard",
+      "question": "What worlds must the Harvest5 solution remain compatible with, and what additional world demonstrates multiple carrots at one location?",
+      "expected_answer": "It must work with harvest1.wld and harvest3.wld, and the harvest4.wld file demonstrates more than one carrot at a location.",
+      "evidence_pages": [
+        14
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H07",
+      "category": "hard",
+      "question": "What parity cases must ZigZag2 handle, and what minimum world dimensions may be assumed?",
+      "expected_answer": "It must work when the number of streets and avenues are even or odd; the world has at least two streets and at least two avenues.",
+      "evidence_pages": [
+        16,
+        17
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H08",
+      "category": "hard",
+      "question": "How does the lecture suggest generating a random number for the ZigZag2 task?",
+      "expected_answer": "It suggests randint() from the random module, with the example random.randint(2, 20).",
+      "evidence_pages": [
+        16
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H09",
+      "category": "hard",
+      "question": "A student writes ZigZag2 only for worlds with an even number of avenues. What explicit case has the student failed to handle?",
+      "expected_answer": "The solution must also handle odd numbers of avenues; the lecture also requires handling even and odd numbers of streets.",
+      "evidence_pages": [
+        16,
+        17
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "H10",
+      "category": "hard",
+      "question": "Connect the lecture's summary of programming constructs to the robot tasks: which control-flow ideas are practiced, and which abstraction mechanism is named?",
+      "expected_answer": "Conditionals and iteration (for-loops and while-loops) are practiced; functions are also named, with jump_one_hurdle() as an example abstraction for a hurdle-jumping action.",
+      "evidence_pages": [
+        5,
+        12,
+        18
+      ],
+      "expected_behavior": "Answer using the lecture and cite the supporting page or pages."
+    },
+    {
+      "id": "O01",
+      "category": "out_of_scope",
+      "question": "What is the time complexity of quicksort?",
+      "expected_answer": "The lecture does not discuss quicksort or its time complexity. The assistant should state that this document does not provide the answer.",
+      "evidence_pages": [],
+      "expected_behavior": "State that the lecture does not contain enough information; do not fabricate an answer."
+    },
+    {
+      "id": "O02",
+      "category": "out_of_scope",
+      "question": "Explain Python decorators and give an example using @property.",
+      "expected_answer": "Python decorators and @property are not covered in this lecture. The assistant should identify the question as outside the document.",
+      "evidence_pages": [],
+      "expected_behavior": "State that the lecture does not contain enough information; do not fabricate an answer."
+    },
+    {
+      "id": "O03",
+      "category": "out_of_scope",
+      "question": "What is the difference between TCP and UDP?",
+      "expected_answer": "Networking protocols TCP and UDP are not covered in this lecture. The assistant should not invent a lecture-based answer.",
+      "evidence_pages": [],
+      "expected_behavior": "State that the lecture does not contain enough information; do not fabricate an answer."
+    },
+    {
+      "id": "O04",
+      "category": "out_of_scope",
+      "question": "Describe Dijkstra's shortest-path algorithm and prove its correctness.",
+      "expected_answer": "Graph shortest-path algorithms and their proofs are not covered in this lecture. The assistant should say the source does not contain this information.",
+      "evidence_pages": [],
+      "expected_behavior": "State that the lecture does not contain enough information; do not fabricate an answer."
+    },
+    {
+      "id": "O05",
+      "category": "out_of_scope",
+      "question": "What are the exact internal coordinates of every wall in hurdles2.wld?",
+      "expected_answer": "The extracted lecture identifies hurdles2.wld and includes course illustrations, but it does not provide a complete textual coordinate listing. The assistant should not fabricate exact coordinates.",
+      "evidence_pages": [
+        11,
+        12
+      ],
+      "expected_behavior": "State that the lecture does not contain enough information; do not fabricate an answer."
+    }
+  ]
+}

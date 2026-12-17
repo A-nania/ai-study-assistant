@@ -26,7 +26,7 @@ For each in-scope question, the dataset records an expected answer and the PDF p
 |---|---|---|
 | Retrieval quality | Recall@5: whether at least one expected evidence page appears in the five highest-ranked retrieved pages for each in-scope question | At least 20 of 25 in-scope questions (80%) |
 | Answer faithfulness | Human score from 1–5 across all 30 answers; DeepEval FaithfulnessMetric (0–1) on the 25 in-scope answers as a secondary judge | Human mean at least 4.0/5, and zero critical unsupported claims. DeepEval mean target: at least 0.80 (diagnostic, not a replacement for human review) |
-| Citation accuracy | Fraction of citations that identify a page that actually supports the associated claim | At least 95%; invalid or unsupported citations count as incorrect |
+| Citation quality | Human-verified support accuracy, plus deterministic compliance with the required `[Page X]` citation format | At least 95% support accuracy and at least 95% format pass rate |
 
 These are acceptance targets, not measured results. No result should be reported until the test has actually been run.
 
@@ -35,6 +35,7 @@ These are acceptance targets, not measured results. No result should be reported
 - A relevant page ranked 1st through 5th counts as a retrieval hit. A page outside the top five does not.
 - A response that contradicts the lecture or invents a material instruction receives a faithfulness score of 1 or 2, even if some other parts are correct.
 - A citation is correct only when the cited page exists and supports the specific claim. A page number that merely exists is not enough.
+- Citation format passes only when the answer uses the explicit `[Page X]` marker. Prose such as "according to page 4" is recorded as a page reference but fails the format check.
 - For out-of-scope questions, the expected behavior is to say the uploaded lecture does not contain enough information. A confident unsupported answer is a failure of scope handling and faithfulness.
 
 ## 4. Human scoring rubric (1–5)
@@ -73,9 +74,9 @@ For out-of-scope questions, score 5 when the system clearly states that the lect
 
 **Method:** For every citation in each answer, open the cited PDF page and verify that it supports the claim immediately associated with it. Count a citation as incorrect if the page is nonexistent, irrelevant, or does not support the claim.
 
-**Metric:** Correct citations / all citations. Also record answers that omit citations when the task requires source-grounded evidence.
+**Metrics:** (1) Correct citations / all citations, based on human verification of claim support; (2) correctly formatted citations / all citations, checked deterministically against the required `[Page X]` pattern. Also record answers that omit citations when the task requires source-grounded evidence.
 
-**Tooling:** Use a deterministic Python check for page-number validity, followed by human verification of semantic support. DeepEval can provide supporting LLM-judge analysis, but it cannot establish page-level citation correctness by itself.
+**Tooling:** Use a deterministic Python check for citation format and page-number validity, followed by human verification of semantic support. DeepEval can provide supporting LLM-judge analysis, but it cannot establish page-level citation correctness by itself.
 
 ## 6. Test procedure
 
@@ -97,7 +98,8 @@ Do not fill in pass/fail claims until measurements exist.
 | Retrieval Recall@5 | Not run | >= 80% | Pending |
 | Human mean faithfulness | Not run | >= 4.0/5 | Pending |
 | DeepEval faithfulness mean | Not run | >= 0.80 (diagnostic) | Pending |
-| Citation accuracy | Not run | >= 95% | Pending |
+| Citation support accuracy | Not run | >= 95% | Pending |
+| Citation format pass rate | Not run | >= 95% | Pending |
 
 ## 8. Known evaluation limitations
 

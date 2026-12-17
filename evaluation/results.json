@@ -1,0 +1,24 @@
+{
+  "source_document": "Lecture-4.pdf",
+  "run_status": "not_run",
+  "run_date": null,
+  "app_version_or_commit": null,
+  "model": null,
+  "judge_model": null,
+  "summary": {
+    "retrieval_recall_at_5": null,
+    "question_hit_rate_at_5": null,
+    "deepeval_faithfulness_mean": null,
+    "human_faithfulness_mean": null,
+    "critical_unsupported_claims": null,
+    "citation_accuracy": null,
+    "out_of_scope_abstention_rate": null
+  },
+  "deepeval": {
+    "metric": "FaithfulnessMetric",
+    "judge_model": null,
+    "results": []
+  },
+  "records": [],
+  "notes": "No app evaluation has been run. Add one record per test question using the schema in evaluation/README.md. Preserve raw outputs and failures."
+}

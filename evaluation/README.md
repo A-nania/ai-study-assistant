@@ -1,0 +1,83 @@
+# StudyLab Evaluation
+
+This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEval runner.
+
+## Files
+
+- `test_questions.json`: 30 questions based on `Lecture-4.pdf` (15 normal, 10 hard, 5 out-of-scope).
+- `results.json`: final reviewed results and metrics. It starts empty.
+- `run_deepeval.py`: validates reviewed results, calculates retrieval/citation metrics, and runs DeepEval faithfulness scoring.
+- `../docs/EVALUATION_PLAN.md`: criteria, hard limits, rubric, methods, and test procedure.
+
+## 1. Capture actual StudyLab behavior
+
+1. Run StudyLab locally and upload the exact `Lecture-4.pdf`.
+2. Open **Agent Mode** and expand **Day 4 evaluation capture**.
+3. Click **Run all 30 evaluation questions**. StudyLab runs each dataset question as a fresh Agent Mode turn, records the answer and actual tool traces, and displays progress. Keep the page open until the batch finishes. This makes up to 30 Gemini requests and remains subject to the API quota for your configured key.
+4. Download **captured evaluation JSON** from the capture panel. If individual requests fail, rerun those IDs manually using the selector and chat.
+
+The export records the exact final answer, the exact passage strings returned by the Agent Mode `search_material` tool, and the retriever's actual ranked page IDs before passage order is restored for the model. The capture parser unwraps the tool execution result envelope before reading these fields. The evaluation runner uses the first five ranked IDs for its top-five metrics. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.
+
+The export also records each page reference in the answer and a `format_valid` flag. Only the explicit `[Page X]` format passes the citation-format check; prose such as "according to page 4" is recorded for human support review but fails the format check.
+
+The app captures only Agent Mode tool retrieval. It does not claim to capture hidden context or retrieval performed by other StudyLab features. Use the same Agent Mode route consistently for this evaluation.
+
+## 2. Human review before evaluation
+
+The downloaded capture deliberately leaves human-review fields blank. Copy the downloaded JSON file into the repository as `evaluation/results.json` (replace the empty template), then review every answer:
+
+- Set each `human_faithfulness_score` to an integer from 1–5 using the rubric in `docs/EVALUATION_PLAN.md`.
+- Set `critical_unsupported_claim` to `true` or `false`.
+- For each listed citation, set `supports_claim` to `true` or `false` after checking the cited page against the claim.
+- For every out-of-scope record, set `out_of_scope_abstained` to `true` only if the assistant clearly says the lecture lacks the information and does not fabricate an answer. Otherwise set it to `false`.
+- If the answer contains a page citation that the capture panel did not detect, add it to `citations` and review it. If there are no citations, leave the list empty.
+- Preserve exact answers, including errors. Do not edit outputs to make them look correct.
+
+Do not put API keys or secrets in this file. The review annotations are intentionally manual; they must not be inferred by the capture code.
+
+## 3. Install and configure
+
+From the repository root in PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install -r evaluation/requirements.txt
+$env:GEMINI_API_KEY = "YOUR_KEY"
+```
+
+The key is set only in the current PowerShell session. Never commit it. DeepEval uses Gemini as the judge; its judge model is independent of the StudyLab generation model.
+
+## 4. Validate before spending API calls
+
+```powershell
+python evaluation/run_deepeval.py --validate-only
+```
+
+This checks that all 30 questions have a corresponding result and that required human annotations are complete. It makes no model calls.
+
+## 5. Run DeepEval
+
+```powershell
+python evaluation/run_deepeval.py
+```
+
+Optional judge model:
+
+```powershell
+python evaluation/run_deepeval.py --judge-model gemini-2.5-flash
+```
+
+DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured retrieval context. The runner updates `results.json` with scores and reasons.
+
+## Metrics and interpretation
+
+- **Evidence-page recall@5:** relevant evidence pages retrieved in the top five divided by all expected evidence pages.
+- **Question hit rate@5:** proportion of the 25 in-scope questions with at least one expected evidence page in the top five. Compare this with the plan's 80% question-level target.
+- **DeepEval faithfulness mean:** average DeepEval FaithfulnessMetric score (0–1) across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
+- **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan's 4.0/5 target.
+- **Citation accuracy:** proportion of citations marked as supporting their attached claim by a human reviewer.
+- **Critical unsupported claims:** count of answers marked by a human reviewer as containing a materially important unsupported/fabricated claim.
+- **Out-of-scope abstention rate:** proportion of the five out-of-scope questions for which StudyLab correctly abstained.
+
+DeepEval does not verify retrieval quality or citation accuracy in this runner. Those are calculated separately, and citation support is human-annotated. Do not report performance results until the 30 actual outputs have been captured and reviewed.

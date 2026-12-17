@@ -545,7 +545,9 @@ def retrieve_relevant_pages(
     pages: list[dict],
     query: str,
     max_chars: int = CHUNK_CHAR_LIMIT,
-) -> str:
+    *,
+    include_page_numbers: bool = False,
+) -> str | tuple[str, list[int]]:
     """
     Select the most relevant complete page passages using NumPy TF-IDF cosine
     similarity. Pages are ranked across the entire document, then restored to
@@ -560,7 +562,7 @@ def retrieve_relevant_pages(
         if str(page.get("text", "")).strip()
     ]
     if not usable:
-        return ""
+        return ("", []) if include_page_numbers else ""
 
     query_tokens = _retrieval_tokens(query)
     page_tokens = [_retrieval_tokens(page["text"]) for page in usable]
@@ -639,8 +641,12 @@ def retrieve_relevant_pages(
         selected.append((index, block))
         used_chars += len(block) + 2
 
+    ranked_page_numbers = [usable[index]["page"] for index, _ in selected]
     selected.sort(key=lambda item: item[0])
-    return "\n\n".join(block for _, block in selected)
+    passages = "\n\n".join(block for _, block in selected)
+    if include_page_numbers:
+        return passages, ranked_page_numbers
+    return passages
 
 
 def _resolve_document_pages(pages: list[dict] | None = None) -> list[dict] | None:

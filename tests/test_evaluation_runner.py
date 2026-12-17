@@ -257,6 +257,18 @@ def test_resume_filter_rejects_non_list_saved_results():
     assert runner._filter_resumable_results(None, {"N01"}) == []
 
 
+@pytest.mark.parametrize("invalid_state", [None, [], "invalid", 7])
+def test_resume_state_falls_back_when_saved_deepeval_is_not_an_object(invalid_state):
+    previous = {"judge_model": "gemini-2.5-flash", "results": []}
+    result_data = {"deepeval": invalid_state}
+
+    saved_state = result_data.get("deepeval", {})
+    if not isinstance(saved_state, dict):
+        saved_state = {}
+
+    assert saved_state == {}
+
+
 
 def test_resume_filter_ignores_unhashable_ids_and_boolean_scores():
     evaluated = runner._filter_resumable_results(

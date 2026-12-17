@@ -27,6 +27,12 @@ RETRY_DELAYS = (2, 4)
 
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
+# English words spelled only with A-D. In lower or mixed case they are read
+# as chat, not as compact quiz answers; typed in capitals they still count.
+_ANSWER_LIKE_WORDS = frozenset({
+    "ad", "add", "baa", "bad", "cab", "cad", "dab", "dad", "abba", "dada",
+})
+
 RETRYABLE_ERROR_MARKERS = (
     "RESOURCE_EXHAUSTED",
     "UNAVAILABLE",
@@ -501,8 +507,21 @@ def _parse_quiz_answers(
     if len(compact) > max(question_count + 5, 20):
         return None
 
-    valid_letters = sum(letter in "ABCD" for letter in compact)
-    if len(compact) >= 2 and valid_letters / len(compact) >= 0.7:
+    if stripped.isupper():
+        # Typed in capitals, the message is clearly an answer string, so
+        # tolerate a few invalid letters and reject them explicitly.
+        valid_letters = sum(letter in "ABCD" for letter in compact)
+        if len(compact) >= 2 and valid_letters / len(compact) >= 0.7:
+            return list(compact)
+        return None
+
+    # In lower or mixed case, words such as "back" or "bad" are ordinary
+    # chat, not answers: accept only A-D letters that do not form a word.
+    if (
+        len(compact) >= 2
+        and set(compact) <= set("ABCD")
+        and compact.casefold() not in _ANSWER_LIKE_WORDS
+    ):
         return list(compact)
 
     return None

@@ -541,6 +541,57 @@ def _retrieval_tokens(text: str) -> list[str]:
     ]
 
 
+# Ordinary PDF pages fit in one passage; only unusually long pages, such as
+# a whole DOCX or TXT file stored as page 1, are split.
+RETRIEVAL_PASSAGE_CHARS = 4_000
+
+
+def _split_into_passages(text: str, max_chars: int) -> list[str]:
+    """Split text into passages of at most max_chars, preferring word breaks."""
+    passages: list[str] = []
+    remaining = text.strip()
+
+    while len(remaining) > max_chars:
+        cut = remaining.rfind(" ", 0, max_chars + 1)
+        if cut <= 0:
+            cut = max_chars
+        passages.append(remaining[:cut].strip())
+        remaining = remaining[cut:].strip()
+
+    if remaining:
+        passages.append(remaining)
+
+    return passages
+
+
+def _retrieval_passages(
+    pages: list[dict],
+    passage_chars: int = RETRIEVAL_PASSAGE_CHARS,
+) -> list[dict]:
+    """
+    Turn pages into rankable passages in document order.
+
+    Short pages stay whole. Oversized pages, such as a whole DOCX or TXT file
+    stored as page 1, are split into parts so that text far into the page can
+    still be retrieved. Every part keeps its real page number and the plain
+    [Page X] marker, so citations keep the exact format the app expects.
+    """
+    passages: list[dict] = []
+
+    for page in pages:
+        text = str(page.get("text", "")).strip()
+        if not text:
+            continue
+
+        page_number = int(page["page"])
+        marker = f"[Page {page_number}]\n"
+
+        for part in _split_into_passages(text, passage_chars):
+            passages.append({"page": page_number, "marker": marker, "text": part})
+
+    return passages
+
+
 def retrieve_relevant_pages(
     pages: list[dict],
     query: str,
@@ -549,18 +600,14 @@ def retrieve_relevant_pages(
     include_page_numbers: bool = False,
 ) -> str | tuple[str, list[int]]:
     """
-    Select the most relevant complete page passages using NumPy TF-IDF cosine
-    similarity. Pages are ranked across the entire document, then restored to
-    original page order. Every selected passage keeps its [Page X] marker.
+    Select the most relevant page passages using NumPy TF-IDF cosine
+    similarity. Passages are ranked across the entire document, then restored
+    to original order. Every selected passage keeps its page marker.
     """
     if max_chars < 200:
         raise ValueError("Retrieval context budget must be at least 200 characters.")
 
-    usable = [
-        {"page": int(page["page"]), "text": str(page.get("text", "")).strip()}
-        for page in pages
-        if str(page.get("text", "")).strip()
-    ]
+    usable = _retrieval_passages(pages)
     if not usable:
         return ("", []) if include_page_numbers else ""
 
@@ -626,7 +673,7 @@ def retrieve_relevant_pages(
     used_chars = 0
     for index in ranked_indices:
         page = usable[index]
-        marker = f"[Page {page['page']}]\n"
+        marker = page["marker"]
         available = max_chars - used_chars - len(marker) - 2
         if available <= 0:
             break
@@ -641,7 +688,10 @@ def retrieve_relevant_pages(
         selected.append((index, block))
         used_chars += len(block) + 2
 
-    ranked_page_numbers = [usable[index]["page"] for index, _ in selected]
+    # A long page can contribute several passages; report each page once.
+    ranked_page_numbers = list(dict.fromkeys(
+        usable[index]["page"] for index, _ in selected
+    ))
     selected.sort(key=lambda item: item[0])
     passages = "\n\n".join(block for _, block in selected)
     if include_page_numbers:

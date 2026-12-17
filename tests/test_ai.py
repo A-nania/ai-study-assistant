@@ -417,3 +417,39 @@ def test_generate_audio_recap_logs_separate_stage_timings(monkeypatch, caplog):
     assert "total=" in caplog.text
     assert "source=validated_summary" in caplog.text
 
+
+
+def test_page_retriever_reaches_text_deep_inside_one_long_page():
+    # DOCX and TXT files are stored as a single page 1. Text near the end of
+    # a long file must still be retrievable, not cut off at the budget.
+    filler = " ".join(f"filler{index}" for index in range(10_000))
+    pages = [{"page": 1, "text": f"{filler} Photosynthesis converts light into chemical energy."}]
+
+    result = retrieve_relevant_pages(pages, "photosynthesis", max_chars=3_000)
+
+    assert "Photosynthesis converts light" in result
+    assert result.startswith("[Page 1]\n")
+    assert "Part" not in result
+    assert len(result) <= 3_000
+
+
+def test_page_retriever_reports_each_split_page_once():
+    words = " ".join(f"topic{index % 7} cell biology" for index in range(3_000))
+    pages = [{"page": 3, "text": words}]
+
+    _, page_numbers = retrieve_relevant_pages(
+        pages,
+        "cell biology",
+        max_chars=9_000,
+        include_page_numbers=True,
+    )
+
+    assert page_numbers == [3]
+
+
+def test_page_retriever_keeps_plain_marker_for_short_pages():
+    pages = [{"page": 7, "text": "Mitochondria produce ATP."}]
+
+    result = retrieve_relevant_pages(pages, "mitochondria", max_chars=500)
+
+    assert result.startswith("[Page 7]\n")

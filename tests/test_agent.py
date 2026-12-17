@@ -170,3 +170,41 @@ def test_agent_system_instruction_enforces_document_grounding_and_page_citations
     assert "default to document-grounded mode" in instruction
     assert "Do not fill the gap with general knowledge" in instruction
     assert "exact [Page X] format" in instruction
+
+
+QUIZ = {
+    "questions": [
+        {
+            "question": f"Question {number}",
+            "options": ["w", "x", "y", "z"],
+            "correct_index": 0,
+        }
+        for number in range(1, 4)
+    ]
+}
+
+
+@pytest.mark.parametrize("message", ["bad", "cab", "add", "back", "Dad", "ok thanks"])
+def test_ordinary_words_are_not_graded_as_quiz_answers(message):
+    assert agent._grade_quiz_submission(message, QUIZ) is None
+
+
+@pytest.mark.parametrize("message", ["abc", "ABC", "BAD", "a, b, c", "A B C"])
+def test_answer_strings_are_graded(message):
+    result = agent._grade_quiz_submission(message, QUIZ)
+
+    assert result is not None
+    assert result["status"] == "graded"
+
+
+def test_capital_answer_string_with_invalid_letter_is_rejected_explicitly():
+    result = agent._grade_quiz_submission("ABCE", QUIZ)
+
+    assert result["status"] == "invalid"
+    assert "E" in result["reply"]
+
+
+def test_single_letter_answer_is_still_accepted():
+    single = {"questions": QUIZ["questions"][:1]}
+
+    assert agent._grade_quiz_submission("d", single)["status"] == "graded"

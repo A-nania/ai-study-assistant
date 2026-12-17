@@ -23,7 +23,7 @@ def _record(question):
         "actual_output": "Captured answer",
         "retrieved_pages": question["evidence_pages"][:5],
         "retrieval_context": ["Captured source passage"],
-        "citations": [{"page": 1, "supports_claim": True}],
+        "citations": [{"page": 1, "supports_claim": True, "format_valid": True}],
         "human_faithfulness_score": 5,
         "critical_unsupported_claim": False,
     }
@@ -53,4 +53,12 @@ def test_validation_rejects_invalid_human_score():
     records[0]["human_faithfulness_score"] = 6
 
     with pytest.raises(SystemExit, match="human_faithfulness_score"):
+        validate_records(questions, records)
+
+def test_validation_rejects_citation_without_format_status():
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["citations"][0].pop("format_valid")
+
+    with pytest.raises(SystemExit, match="format_valid"):
         validate_records(questions, records)

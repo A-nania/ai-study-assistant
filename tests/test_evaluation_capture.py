@@ -10,7 +10,11 @@ def test_capture_preserves_answer_and_exact_retrieval_context():
         "actions": [
             {
                 "tool": "Search Material",
-                "result": {"found": True, "passages": passages},
+                "result": {
+                    "found": True,
+                    "passages": passages,
+                    "retrieved_pages": [5, 4],
+                },
             }
         ],
     }
@@ -18,7 +22,7 @@ def test_capture_preserves_answer_and_exact_retrieval_context():
     record = build_evaluation_record("N01", "How is the world created?", result)
 
     assert record["actual_output"] == result["reply"]
-    assert record["retrieved_pages"] == [4, 5]
+    assert record["retrieved_pages"] == [5, 4]
     assert record["retrieval_context"] == [passages]
     assert record["citations"] == [{"page": 4, "supports_claim": None}]
     assert record["human_faithfulness_score"] is None

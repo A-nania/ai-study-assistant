@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import streamlit as st
@@ -21,6 +22,12 @@ logger = logging.getLogger(__name__)
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
 PAGE_CITATION_RE = re.compile(
     r"\[Page (\d+)(?:, Part \d+)?\]|\bpages?\s+\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*",
+    re.IGNORECASE,
+)
+# Slide numbers are not PDF page numbers (a slide's printed number can differ
+# from its page order), so they are recorded separately for human review.
+SLIDE_REFERENCE_RE = re.compile(
+    r"\bslides?\s+\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*",
     re.IGNORECASE,
 )
 
@@ -112,13 +119,49 @@ def _extract_retrieval(actions: list[dict]) -> tuple[list[int], list[str]]:
     return ranked_pages, contexts
 
 
+def _utc_now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _tool_outcomes(actions: list[dict]) -> list[dict]:
+    """Summarise what each tool returned, without passages or quiz answers."""
+    outcomes = []
+    for action in actions:
+        if not isinstance(action, dict):
+            continue
+        result = action.get("result", {})
+        error = result.get("error") if isinstance(result, dict) else None
+        payload = _tool_payload(action)
+        found = payload.get("found")
+        outcomes.append({
+            "tool": action.get("tool"),
+            "outcome": "error" if error else "ok",
+            "error": error,
+            "found": found if isinstance(found, bool) else None,
+            "retrieved_pages": [
+                page for page in payload.get("retrieved_pages", [])
+                if isinstance(page, int) and not isinstance(page, bool)
+            ] if isinstance(payload.get("retrieved_pages"), list) else [],
+        })
+    return outcomes
+
+
 def build_evaluation_record(
     question_id: str,
     question: str,
     result: dict,
+    *,
+    prompt: str | None = None,
+    captured_at: str | None = None,
 ) -> dict:
-    """Build a faithful capture; human-review fields remain explicitly unset."""
+    """Build a faithful capture; human-review fields remain explicitly unset.
+
+    `question` is the dataset question for `question_id`; `prompt` is the text
+    actually sent to the agent. They differ when a test ID is selected but a
+    different message is typed, and such a record is flagged, not trusted.
+    """
     reply = str(result.get("reply", ""))
+    prompt = question if prompt is None else str(prompt)
     actions = result.get("actions", [])
     retrieved_pages, retrieval_context = _extract_retrieval(actions)
 
@@ -136,8 +179,16 @@ def build_evaluation_record(
         for page_number in page_numbers:
             citations_by_page.setdefault(page_number, format_valid)
 
+    slide_references = [
+        match.group(0) for match in SLIDE_REFERENCE_RE.finditer(reply)
+    ]
+
     record = {
         "question_id": question_id,
+        "question": question,
+        "prompt": prompt,
+        "prompt_matches_question": prompt.strip() == question.strip(),
+        "captured_at": captured_at or _utc_now(),
         "actual_output": reply,
         "retrieved_pages": retrieved_pages,
         "retrieval_context": retrieval_context,
@@ -161,6 +212,8 @@ def build_evaluation_record(
             for action in actions
             if isinstance(action, dict)
         ],
+        "tool_outcomes": _tool_outcomes(actions),
+        "slide_references": slide_references,
         "trace": result.get("trace"),
     }
     if question_id.startswith("O"):
@@ -213,6 +266,79 @@ def capture_evaluation_batch(
             on_progress(index, len(questions))
 
     return records
+
+
+def upsert_capture_record(
+    records: list[dict],
+    record: dict,
+    valid_ids: set[str],
+) -> list[dict]:
+    """Add a record, replacing any earlier capture of the same test ID."""
+    question_id = record.get("question_id")
+    if question_id not in valid_ids:
+        raise ValueError(f"Unknown evaluation question ID: {question_id!r}")
+    return [
+        item for item in records if item.get("question_id") != question_id
+    ] + [record]
+
+
+def capture_summary(records: list[dict], questions: list[dict]) -> dict:
+    """Check captured records against the dataset; complete only if all pass."""
+    expected = [item["id"] for item in questions if item.get("id")]
+    captured = [record.get("question_id") for record in records]
+    duplicates = sorted({
+        question_id for question_id in captured
+        if captured.count(question_id) > 1
+    }, key=str)
+    summary = {
+        "expected": len(expected),
+        "captured": len(records),
+        "missing": [question_id for question_id in expected if question_id not in captured],
+        "unexpected": sorted(
+            {question_id for question_id in captured if question_id not in expected},
+            key=str,
+        ),
+        "duplicates": duplicates,
+        "capture_errors": [
+            record.get("question_id") for record in records
+            if record.get("capture_error")
+        ],
+        "prompt_mismatches": [
+            record.get("question_id") for record in records
+            if record.get("prompt_matches_question") is False
+        ],
+    }
+    problems = [
+        value for key, value in summary.items()
+        if key not in {"expected", "captured"}
+    ]
+    summary["run_status"] = (
+        "capture_complete"
+        if expected and not any(problems)
+        else "capture_in_progress"
+    )
+    return summary
+
+
+def build_capture_export(
+    records: list[dict],
+    questions: list[dict],
+    file_name: str,
+    doc_hash: str,
+) -> dict:
+    """Build the downloadable capture, stamped with what produced it."""
+    summary = capture_summary(records, questions)
+    return {
+        "run_status": summary["run_status"],
+        "capture_summary": summary,
+        "exported_at": _utc_now(),
+        "source_document": {"file_name": file_name, "doc_hash": doc_hash},
+        # Log what produced these answers, so a later change of model
+        # or prompt wording can be told apart from a change in quality.
+        "model": settings.model_id,
+        "prompt_version": PROMPT_VERSION,
+        "records": records,
+    }
 
 
 def _load_evaluation_questions() -> list[dict]:
@@ -306,26 +432,18 @@ def render(
         records = st.session_state["evaluation_capture_records"]
         st.caption(f"{len(records)} test responses captured in this session.")
         if records:
-            export_payload = {
-                "run_status": (
-                    "capture_complete"
-                    if (
-                        {
-                            item.get("id") for item in capture_questions
-                            if item.get("id")
-                        }.issubset({
-                            record.get("question_id") for record in records
-                        })
-                        and not any(record.get("capture_error") for record in records)
-                    )
-                    else "capture_in_progress"
-                ),
-                # Log what produced these answers, so a later change of model
-                # or prompt wording can be told apart from a change in quality.
-                "model": settings.model_id,
-                "prompt_version": PROMPT_VERSION,
-                "records": records,
-            }
+            export_payload = build_capture_export(
+                records, capture_questions, file_name, doc_hash
+            )
+            if export_payload["run_status"] != "capture_complete":
+                st.caption(
+                    "Capture not complete yet: "
+                    + json.dumps({
+                        key: value
+                        for key, value in export_payload["capture_summary"].items()
+                        if value and key not in {"expected", "captured", "run_status"}
+                    })
+                )
             st.download_button(
                 "Download captured evaluation JSON",
                 data=json.dumps(export_payload, indent=2, ensure_ascii=False),
@@ -432,13 +550,13 @@ def render(
                 if selected_question else prompt
             )
             captured = build_evaluation_record(
-                selected_id, question_text, result
+                selected_id, question_text, result, prompt=prompt
             )
-            existing = st.session_state["evaluation_capture_records"]
-            st.session_state["evaluation_capture_records"] = [
-                item for item in existing
-                if item.get("question_id") != selected_id
-            ] + [captured]
+            st.session_state["evaluation_capture_records"] = upsert_capture_record(
+                st.session_state["evaluation_capture_records"],
+                captured,
+                {item["id"] for item in capture_questions if "id" in item},
+            )
 
         st.rerun()
 

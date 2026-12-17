@@ -205,6 +205,33 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
     return False
 
 
+def _filter_resumable_results(
+    previous_results: Any,
+    in_scope_ids: set[str],
+) -> list[dict]:
+    """Keep one valid saved judge result per in-scope question."""
+    if not isinstance(previous_results, list):
+        return []
+
+    evaluated = []
+    seen_ids: set[str] = set()
+    for item in previous_results:
+        if not isinstance(item, dict):
+            continue
+        question_id = item.get("question_id")
+        if question_id not in in_scope_ids or question_id in seen_ids:
+            continue
+        try:
+            score = float(item["score"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not math.isfinite(score) or not 0 <= score <= 1:
+            continue
+        evaluated.append({**item, "score": score})
+        seen_ids.add(question_id)
+    return evaluated
+
+
 def evaluate_faithfulness(
     questions: list[dict],
     records_by_id: dict[str, dict],
@@ -238,20 +265,14 @@ def evaluate_faithfulness(
 
     previous = result_data.get("deepeval", {})
     if previous.get("judge_model") == judge_model:
-        evaluated = []
-        for item in previous.get("results", []):
-            if not isinstance(item, dict):
-                continue
-            question_id = item.get("question_id")
-            if question_id not in records_by_id:
-                continue
-            try:
-                score = float(item["score"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if not math.isfinite(score) or not 0 <= score <= 1:
-                continue
-            evaluated.append({**item, "score": score})
+        in_scope_ids = {
+            question["id"]
+            for question in questions
+            if question["category"] != "out_of_scope"
+        }
+        evaluated = _filter_resumable_results(
+            previous.get("results", []), in_scope_ids
+        )
     else:
         evaluated = []
         for record in records_by_id.values():

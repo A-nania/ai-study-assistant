@@ -272,6 +272,17 @@ def test_report_only_writes_report_without_calling_gemini(tmp_path, monkeypatch)
 
 
 
+@pytest.mark.parametrize("invalid_score", [None, True, "invalid", float("nan"), float("inf"), -0.1, 1.1])
+def test_judge_score_validation_rejects_invalid_values(invalid_score):
+    with pytest.raises(SystemExit, match="invalid faithfulness score|outside the valid range"):
+        runner._validated_judge_score(invalid_score, "N01")
+
+
+@pytest.mark.parametrize("valid_score", [0, 0.0, 0.75, 1, "0.8"])
+def test_judge_score_validation_accepts_valid_values(valid_score):
+    assert runner._validated_judge_score(valid_score, "N01") == pytest.approx(float(valid_score))
+
+
 def test_resume_filter_ignores_out_of_scope_and_duplicate_scores():
     questions = _questions()
     in_scope = next(

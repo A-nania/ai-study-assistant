@@ -24,7 +24,7 @@ The app captures only Agent Mode tool retrieval. It does not claim to capture hi
 
 ## 2. Human review before evaluation
 
-The downloaded capture deliberately leaves human-review fields blank. Copy its `records` array into `evaluation/results.json` (preserve the outer JSON object), then review every answer:
+The downloaded capture deliberately leaves human-review fields blank. Copy the downloaded JSON file into the repository as `evaluation/results.json` (replace the empty template), then review every answer:
 
 - Set each `human_faithfulness_score` to an integer from 1–5 using the rubric in `docs/EVALUATION_PLAN.md`.
 - Set `critical_unsupported_claim` to `true` or `false`.

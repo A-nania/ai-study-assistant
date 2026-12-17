@@ -1,10 +1,12 @@
 """Tests for the evaluation runner's input validation."""
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
 
+from evaluation import run_deepeval as runner
 from evaluation.run_deepeval import _stored_deepeval_mean, validate_records
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,3 +96,44 @@ def test_report_only_does_not_report_a_partial_deepeval_mean():
     )
 
     assert mean is None
+
+
+
+def test_report_only_writes_report_without_calling_gemini(tmp_path, monkeypatch):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    results_path = tmp_path / "results.json"
+    original_deepeval = {
+        "metric": "FaithfulnessMetric",
+        "judge_model": "gemini-3.5-flash",
+        "results": [],
+    }
+    results_path.write_text(
+        json.dumps({"records": records, "deepeval": original_deepeval}),
+        encoding="utf-8",
+    )
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("report-only mode must not call DeepEval")
+
+    monkeypatch.setattr(runner, "evaluate_faithfulness", fail_if_called)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "run_deepeval.py",
+            "--questions",
+            str(ROOT / "evaluation" / "test_questions.json"),
+            "--results",
+            str(results_path),
+            "--report-only",
+        ],
+    )
+
+    assert runner.main() == 0
+
+    updated = json.loads(results_path.read_text(encoding="utf-8"))
+    assert updated["run_status"] == "human_review_completed_deepeval_pending"
+    assert updated["summary"]["deepeval_faithfulness_mean"] is None
+    assert updated["deepeval"] == original_deepeval
+    assert updated["human_review_status"] == "complete"

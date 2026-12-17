@@ -66,6 +66,37 @@ def test_validation_rejects_citation_without_format_status():
 
 
 
+@pytest.mark.parametrize("bad_page", [0, -1, True, "3", [], {}])
+def test_validation_rejects_invalid_retrieved_page_numbers(bad_page):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["retrieved_pages"] = [bad_page]
+
+    with pytest.raises(SystemExit, match="positive integer page numbers"):
+        validate_records(questions, records)
+
+
+@pytest.mark.parametrize("bad_context", [None, 7, "", "   ", []])
+def test_validation_rejects_invalid_retrieval_context_entries(bad_context):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["retrieval_context"] = [bad_context]
+
+    with pytest.raises(SystemExit, match="non-empty strings"):
+        validate_records(questions, records)
+
+
+@pytest.mark.parametrize("bad_page", [0, -1, True, "3", [], {}])
+def test_validation_rejects_invalid_citation_page_numbers(bad_page):
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["citations"][0]["page"] = bad_page
+
+    with pytest.raises(SystemExit, match="positive integer page number"):
+        validate_records(questions, records)
+
+
+
 def test_report_only_uses_existing_deepeval_scores_when_all_in_scope_scores_exist():
     questions = _questions()
     judge_results = [

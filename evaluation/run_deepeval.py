@@ -219,11 +219,18 @@ def _filter_resumable_results(
         if not isinstance(item, dict):
             continue
         question_id = item.get("question_id")
-        if question_id not in in_scope_ids or question_id in seen_ids:
+        if (
+            not isinstance(question_id, str)
+            or question_id not in in_scope_ids
+            or question_id in seen_ids
+        ):
+            continue
+        raw_score = item.get("score")
+        if isinstance(raw_score, bool):
             continue
         try:
-            score = float(item["score"])
-        except (KeyError, TypeError, ValueError):
+            score = float(raw_score)
+        except (TypeError, ValueError):
             continue
         if not math.isfinite(score) or not 0 <= score <= 1:
             continue
@@ -488,11 +495,18 @@ def _stored_deepeval_mean(
         if not isinstance(item, dict):
             continue
         question_id = item.get("question_id")
-        if question_id not in expected_ids or question_id in scores_by_id:
+        if (
+            not isinstance(question_id, str)
+            or question_id not in expected_ids
+            or question_id in scores_by_id
+        ):
+            continue
+        raw_score = item.get("score")
+        if isinstance(raw_score, bool):
             continue
         try:
-            score = float(item["score"])
-        except (KeyError, TypeError, ValueError):
+            score = float(raw_score)
+        except (TypeError, ValueError):
             continue
         if math.isfinite(score) and 0 <= score <= 1:
             scores_by_id[question_id] = score

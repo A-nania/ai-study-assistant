@@ -242,6 +242,12 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
     return False
 
 
+def _get_deepeval_state(result_data: dict[str, Any]) -> dict[str, Any]:
+    """Return saved DeepEval state only when it has the expected object shape."""
+    previous = result_data.get("deepeval", {})
+    return previous if isinstance(previous, dict) else {}
+
+
 def _filter_resumable_results(
     previous_results: Any,
     in_scope_ids: set[str],
@@ -307,9 +313,7 @@ def evaluate_faithfulness(
         async_mode=False,
     )
 
-    previous = result_data.get("deepeval", {})
-    if not isinstance(previous, dict):
-        previous = {}
+    previous = _get_deepeval_state(result_data)
     if previous.get("judge_model") == judge_model:
         in_scope_ids = {
             question["id"]

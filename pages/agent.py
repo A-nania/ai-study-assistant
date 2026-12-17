@@ -14,7 +14,7 @@ from ui import render_page_header
 
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
 PAGE_CITATION_RE = re.compile(
-    r"\[Page (\d+)(?:, Part \d+)?\]|\\bpages?\\s+\\d+(?:(?:\\s*,\\s*|\\s+and\\s+)\\d+)*",
+    r"\[Page (\d+)(?:, Part \d+)?\]|\bpages?\s+\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*",
     re.IGNORECASE,
 )
 

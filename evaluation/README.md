@@ -18,7 +18,7 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 5. Repeat for all 30 questions. If you need to correct a question, capture it again using the same ID; the newest capture replaces the previous one for that ID.
 6. Download **captured evaluation JSON** from the capture panel.
 
-The export records the exact final answer and the exact passage strings returned by the Agent Mode `search_material` tool. Page numbers are parsed from those passage markers. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.
+The export records the exact final answer, the exact passage strings returned by the Agent Mode `search_material` tool, and the retriever's actual ranked page IDs before passage order is restored for the model. The evaluation runner uses the first five ranked IDs for its top-five metrics. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.
 
 The app captures only Agent Mode tool retrieval. It does not claim to capture hidden context or retrieval performed by other StudyLab features. Use the same Agent Mode route consistently for this evaluation.
 

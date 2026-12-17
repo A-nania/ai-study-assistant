@@ -168,3 +168,37 @@ def test_resume_filter_ignores_out_of_scope_and_duplicate_scores():
 
 def test_resume_filter_rejects_non_list_saved_results():
     assert runner._filter_resumable_results(None, {"N01"}) == []
+
+
+
+def test_resume_filter_ignores_unhashable_ids_and_boolean_scores():
+    evaluated = runner._filter_resumable_results(
+        [
+            {"question_id": ["N01"], "score": 0.9},
+            {"question_id": {"id": "N01"}, "score": 0.9},
+            {"question_id": "N01", "score": True},
+            {"question_id": "N01", "score": 0.75},
+        ],
+        {"N01"},
+    )
+
+    assert evaluated == [{"question_id": "N01", "score": 0.75}]
+
+
+def test_stored_mean_ignores_unhashable_ids_and_boolean_scores():
+    questions = _questions()
+    in_scope_ids = [
+        question["id"] for question in questions
+        if question["category"] != "out_of_scope"
+    ]
+    results = [
+        {"question_id": question_id, "score": 0.8}
+        for question_id in in_scope_ids
+    ]
+    results.extend([
+        {"question_id": ["N01"], "score": 1.0},
+        {"question_id": {"id": "N01"}, "score": 1.0},
+        {"question_id": in_scope_ids[0], "score": True},
+    ])
+
+    assert _stored_deepeval_mean(questions, {"results": results}) == pytest.approx(0.8)

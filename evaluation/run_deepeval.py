@@ -369,6 +369,91 @@ def evaluate_faithfulness(
     return mean, evaluated
 
 
+
+def _human_review_metrics(
+    questions: list[dict],
+    records_by_id: dict[str, dict],
+    records: list[dict],
+) -> dict[str, Any]:
+    """Calculate human-review completion using only applicable annotations."""
+    in_scope_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+    in_scope_records = [records_by_id[qid] for qid in in_scope_ids]
+
+    reviewed_scores = [
+        record["human_faithfulness_score"]
+        for record in in_scope_records
+        if type(record.get("human_faithfulness_score")) is int
+    ]
+    faithfulness_complete = len(reviewed_scores) == len(in_scope_records)
+    human_mean = (
+        sum(reviewed_scores) / len(reviewed_scores)
+        if reviewed_scores and faithfulness_complete else None
+    )
+
+    reviewed_critical = [
+        record["critical_unsupported_claim"]
+        for record in records
+        if type(record.get("critical_unsupported_claim")) is bool
+    ]
+    critical_complete = len(reviewed_critical) == len(records)
+    critical_count = (
+        sum(reviewed_critical) if critical_complete else None
+    )
+
+    all_citations = [
+        citation for record in records for citation in record["citations"]
+    ]
+    reviewed_citations = [
+        citation for citation in all_citations
+        if type(citation.get("supports_claim")) is bool
+    ]
+    citation_complete = len(reviewed_citations) == len(all_citations)
+
+    out_of_scope_records = [
+        records_by_id[q["id"]]
+        for q in questions
+        if q["category"] == "out_of_scope"
+    ]
+    abstention_checks = [
+        record.get("out_of_scope_abstained")
+        for record in out_of_scope_records
+    ]
+    abstention_complete = all(type(value) is bool for value in abstention_checks)
+
+    complete = (
+        faithfulness_complete
+        and critical_complete
+        and citation_complete
+        and abstention_complete
+    )
+    return {
+        "complete": complete,
+        "human_faithfulness_mean": human_mean,
+        "critical_count": critical_count,
+        "abstention_checks": abstention_checks,
+        "abstention_complete": abstention_complete,
+        "reviewed_scores": reviewed_scores,
+        "reviewed_critical": reviewed_critical,
+        "reviewed_citations": reviewed_citations,
+        "all_citations": all_citations,
+        "progress": {
+            "faithfulness_scores_reviewed": len(reviewed_scores),
+            "faithfulness_scores_total": len(in_scope_records),
+            "records_total": len(records),
+            "critical_claim_reviews_completed": len(reviewed_critical),
+            "citation_support_reviews_completed": len(reviewed_citations),
+            "citations_total": len(all_citations),
+            "out_of_scope_reviews_completed": sum(
+                type(value) is bool for value in abstention_checks
+            ),
+            "out_of_scope_total": len(out_of_scope_records),
+        },
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
@@ -454,60 +539,20 @@ def main() -> int:
         if all_citations else None
     )
 
-    reviewed_scores = [
-        record["human_faithfulness_score"]
-        for record in records
-        if type(record.get("human_faithfulness_score")) is int
-    ]
-    human_scores_complete = len(reviewed_scores) == len(records)
-    human_faithfulness_mean = (
-        sum(reviewed_scores) / len(reviewed_scores)
-        if reviewed_scores and human_scores_complete else None
+    human_metrics = _human_review_metrics(
+        questions, records_by_id, records
     )
+    human_review_complete = human_metrics["complete"]
+    human_faithfulness_mean = human_metrics["human_faithfulness_mean"]
+    critical_count = human_metrics["critical_count"]
+    abstention_checks = human_metrics["abstention_checks"]
+    abstention_review_complete = human_metrics["abstention_complete"]
+    reviewed_scores = human_metrics["reviewed_scores"]
 
-    reviewed_critical = [
-        record["critical_unsupported_claim"]
-        for record in records
-        if type(record.get("critical_unsupported_claim")) is bool
-    ]
-    critical_review_complete = len(reviewed_critical) == len(records)
-    critical_count = (
-        sum(reviewed_critical) if critical_review_complete else None
-    )
-
-    out_of_scope_records = [
-        records_by_id[question["id"]]
-        for question in questions
-        if question["category"] == "out_of_scope"
-    ]
-    abstention_checks = [
-        record.get("out_of_scope_abstained")
-        for record in out_of_scope_records
-    ]
-    abstention_review_complete = all(
-        type(value) is bool for value in abstention_checks
-    )
-
-    human_review_complete = (
-        human_scores_complete
-        and critical_review_complete
-        and citation_review_complete
-        and abstention_review_complete
-    )
     result_data["human_review_status"] = (
         "complete" if human_review_complete else "pending"
     )
-    result_data["human_review_progress"] = {
-        "faithfulness_scores_reviewed": len(reviewed_scores),
-        "records_total": len(records),
-        "critical_claim_reviews_completed": len(reviewed_critical),
-        "citation_support_reviews_completed": len(reviewed_citations),
-        "citations_total": len(all_citations),
-        "out_of_scope_reviews_completed": sum(
-            type(value) is bool for value in abstention_checks
-        ),
-        "out_of_scope_total": len(out_of_scope_records),
-    }
+    result_data["human_review_progress"] = human_metrics["progress"]
 
     result_data["run_status"] = (
         "completed" if human_review_complete
@@ -611,7 +656,7 @@ def main() -> int:
     )
     print(
         f"Human review status: {result_data['human_review_status']} "
-        f"({len(reviewed_scores)}/{len(records)} faithfulness scores)"
+        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} in-scope faithfulness scores)"
     )
     print(f"Updated {args.results}")
     return 0

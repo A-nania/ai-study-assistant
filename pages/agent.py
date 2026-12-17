@@ -15,7 +15,8 @@ from ui import render_page_header
 
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
 PAGE_CITATION_RE = re.compile(
-    r"\[Page (\d+)(?:, Part \d+)?\]|\bpages?\s+\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*",
+    r"\[Pages?\s+(\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*)(?:,\s*Part\s+\d+)?\]"
+    r"|(?<!\[)\bpages?\s+(\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*)",
     re.IGNORECASE,
 )
 
@@ -119,17 +120,17 @@ def build_evaluation_record(
 
     citations_by_page: dict[int, bool] = {}
     for match in PAGE_CITATION_RE.finditer(reply):
-        if match.group(1):
-            page_numbers = [int(match.group(1))]
-            format_valid = True
-        else:
-            page_numbers = [
-                int(value) for value in re.findall(r"\d+", match.group(0))
-            ]
-            format_valid = False
+        page_text = match.group(1) or match.group(2)
+        page_numbers = [int(value) for value in re.findall(r"\d+", page_text)]
+        format_valid = match.group(1) is not None
 
         for page_number in page_numbers:
-            citations_by_page.setdefault(page_number, format_valid)
+            if page_number in citations_by_page:
+                citations_by_page[page_number] = (
+                    citations_by_page[page_number] and format_valid
+                )
+            else:
+                citations_by_page[page_number] = format_valid
 
     record = {
         "question_id": question_id,

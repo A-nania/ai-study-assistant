@@ -12,7 +12,7 @@ from agent import run_agent
 from ui import render_page_header
 
 
-PAGE_MARKER_RE = re.compile(r"\\[Page (\\d+)(?:, Part \\d+)?\\]", re.IGNORECASE)
+PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)
 
 
 def _reset_agent_conversation(doc_hash: str) -> None:

@@ -162,3 +162,10 @@ def test_agent_history_ignores_invalid_roles():
     assert len(contents) == 2
     assert contents[0].role == "user"
     assert contents[1].role == "model"
+
+def test_agent_system_instruction_enforces_document_grounding_and_page_citations():
+    instruction = agent.AGENT_SYSTEM_INSTRUCTION
+
+    assert "default to document-grounded mode" in instruction
+    assert "Do not fill the gap with general knowledge" in instruction
+    assert "exact [Page X] format" in instruction

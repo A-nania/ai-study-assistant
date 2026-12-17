@@ -1,3 +1,4 @@
+
 """Run the StudyLab Day 4 evaluation from captured application outputs.
 
 This script does not call StudyLab or generate answers. First run each question
@@ -9,11 +10,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
-from datetime import UTC, datetime
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
@@ -45,9 +49,14 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
 
     for question in questions:
         record = by_id[question["id"]]
-        required = ("actual_output", "retrieved_pages", "retrieval_context",
-                    "citations", "critical_unsupported_claim",
-                    "human_faithfulness_score")
+        required = (
+            "actual_output",
+            "retrieved_pages",
+            "retrieval_context",
+            "citations",
+            "critical_unsupported_claim",
+            "human_faithfulness_score",
+        )
         absent = [key for key in required if key not in record]
         if absent:
             raise SystemExit(f"{question['id']} is missing fields: {absent}")
@@ -59,11 +68,18 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
         if not isinstance(record["citations"], list):
             raise SystemExit(f"{question['id']}: citations must be a list.")
-        if not isinstance(record["human_faithfulness_score"], int) or not 1 <= record["human_faithfulness_score"] <= 5:
-            raise SystemExit(f"{question['id']}: human_faithfulness_score must be an integer from 1 to 5.")
+        if (
+            not isinstance(record["human_faithfulness_score"], int)
+            or not 1 <= record["human_faithfulness_score"] <= 5
+        ):
+            raise SystemExit(
+                f"{question['id']}: human_faithfulness_score "
+                "must be an integer from 1 to 5."
+            )
         if not isinstance(record["critical_unsupported_claim"], bool):
             raise SystemExit(
-                f"{question['id']}: critical_unsupported_claim must be true or false."
+                f"{question['id']}: critical_unsupported_claim "
+                "must be true or false."
             )
         for citation in record["citations"]:
             if not isinstance(citation, dict) or not isinstance(
@@ -86,10 +102,111 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
                 )
 
 
+def _save_progress(
+    path: Path,
+    result_data: dict[str, Any],
+    judge_model: str,
+    evaluated: list[dict],
+) -> None:
+    result_data["run_status"] = "in_progress"
+    result_data["judge_model"] = judge_model
+    result_data["deepeval"] = {
+        "metric": "FaithfulnessMetric",
+        "judge_model": judge_model,
+        "results": evaluated,
+    }
+    path.write_text(
+        json.dumps(result_data, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _is_daily_quota_error(exc: BaseException) -> bool:
+    """Recognize Gemini daily request quota exhaustion."""
+    seen: set[int] = set()
+    current: BaseException | None = exc
+
+    daily_quota_markers = (
+        "requests per day",
+        "request per day",
+        "requests_per_day",
+        "daily request limit",
+        "daily quota",
+        "per day limit",
+        "per-day limit",
+        "free_tier_requests",
+        "free tier requests",
+    )
+
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        message = str(current).lower()
+
+        if any(marker in message for marker in daily_quota_markers):
+            return True
+
+        current = current.__cause__ or current.__context__
+
+    return False
+
+
+def _is_retryable_service_error(exc: BaseException) -> bool:
+    """Recognize transient Gemini/API capacity and server errors."""
+    # A daily quota limit will not be fixed by retrying.
+    if _is_daily_quota_error(exc):
+        return False
+
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        status = getattr(current, "status_code", None)
+        if status in {429, 500, 502, 503, 504}:
+            return True
+
+        # Gemini requests can also fail transiently at the HTTP transport
+        # layer without an HTTP status code (for example, a dropped socket).
+        transient_transport_errors = {
+            "RemoteProtocolError",
+            "ConnectError",
+            "ReadError",
+            "ReadTimeout",
+            "WriteError",
+            "WriteTimeout",
+            "PoolTimeout",
+            "ConnectTimeout",
+        }
+        if type(current).__name__ in transient_transport_errors:
+            return True
+
+        message = str(current).lower()
+        if any(token in message for token in (
+            "429",
+            "500",
+            "502",
+            "503",
+            "504",
+            "resource_exhausted",
+            "service_unavailable",
+            "high demand",
+            "temporarily unavailable",
+            "server disconnected without sending a response",
+            "connection reset",
+            "connection refused",
+        )):
+            return True
+
+        current = current.__cause__ or current.__context__
+
+    return False
+
+
 def evaluate_faithfulness(
     questions: list[dict],
     records_by_id: dict[str, dict],
     judge_model: str,
+    results_path: Path,
+    result_data: dict[str, Any],
 ) -> tuple[float | None, list[dict]]:
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
@@ -115,11 +232,55 @@ def evaluate_faithfulness(
         async_mode=False,
     )
 
+    previous = result_data.get("deepeval", {})
+    if previous.get("judge_model") == judge_model:
+        evaluated = []
+        for item in previous.get("results", []):
+            if not isinstance(item, dict):
+                continue
+            question_id = item.get("question_id")
+            if question_id not in records_by_id:
+                continue
+            try:
+                score = float(item["score"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not math.isfinite(score) or not 0 <= score <= 1:
+                continue
+            evaluated.append({**item, "score": score})
+    else:
+        evaluated = []
+        for record in records_by_id.values():
+            for key in (
+                "faithfulness_score",
+                "faithfulness_reason",
+                "faithfulness_pass",
+            ):
+                record.pop(key, None)
+
+    completed_ids = {item["question_id"] for item in evaluated}
     scores: list[float] = []
-    evaluated: list[dict] = []
+    for item in evaluated:
+        try:
+            scores.append(float(item["score"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+
+    total = sum(
+        question["category"] != "out_of_scope" for question in questions
+    )
+    print(
+        f"Resuming: {len(completed_ids)}/{total} in-scope questions already "
+        f"evaluated with {judge_model}."
+    )
+
     for question in questions:
-        if question["category"] == "out_of_scope":
+        if (
+            question["category"] == "out_of_scope"
+            or question["id"] in completed_ids
+        ):
             continue
+
         record = records_by_id[question["id"]]
         if not record["actual_output"].strip():
             raise SystemExit(f"{question['id']}: actual_output is empty.")
@@ -134,20 +295,70 @@ def evaluate_faithfulness(
             actual_output=record["actual_output"],
             retrieval_context=record["retrieval_context"],
         )
-        metric.measure(test_case)
+
+        # DeepEval already retries internally. This outer retry is deliberately
+        # small and only handles transient API capacity/server failures.
+        for attempt in range(2):
+            try:
+                metric.measure(test_case)
+                break
+            except Exception as exc:
+                if _is_daily_quota_error(exc):
+                    _save_progress(
+                        results_path,
+                        result_data,
+                        judge_model,
+                        evaluated,
+                    )
+                    raise SystemExit(
+                        f"Gemini's daily free-tier request quota is exhausted "
+                        f"while evaluating {question['id']}. "
+                        f"{len(evaluated)} questions have been evaluated. "
+                        f"Progress saved to {results_path}. "
+                        f"Wait for the quota to reset before running again."
+                    ) from exc
+
+                if not _is_retryable_service_error(exc) or attempt == 1:
+                    _save_progress(
+                        results_path,
+                        result_data,
+                        judge_model,
+                        evaluated,
+                    )
+                    if _is_retryable_service_error(exc):
+                        raise SystemExit(
+                            f"Gemini is still unavailable while evaluating "
+                            f"{question['id']}. Progress for {len(evaluated)} "
+                            f"questions has been saved to {results_path}. "
+                            f"Run the same command later to resume."
+                        ) from exc
+                    raise
+
+                delay = 20
+                print(
+                    f"{question['id']}: temporary Gemini/API failure. "
+                    f"Retrying once in {delay} seconds..."
+                )
+                time.sleep(delay)
+
         score = float(metric.score)
+        passed = bool(metric.is_successful())
         scores.append(score)
         record["faithfulness_score"] = round(score, 4)
         record["faithfulness_reason"] = metric.reason
-        record["faithfulness_pass"] = bool(metric.is_successful())
+        record["faithfulness_pass"] = passed
         evaluated.append({
             "question_id": question["id"],
             "score": round(score, 4),
-            "passed": bool(metric.is_successful()),
+            "passed": passed,
             "reason": metric.reason,
         })
-        print(f"{question['id']}: faithfulness={score:.3f} "
-              f"pass={metric.is_successful()}")
+        completed_ids.add(question["id"])
+        _save_progress(results_path, result_data, judge_model, evaluated)
+        print(
+            f"{question['id']}: faithfulness={score:.3f} pass={passed} "
+            f"({len(evaluated)}/{total} saved)"
+        )
 
     mean = sum(scores) / len(scores) if scores else None
     return mean, evaluated
@@ -181,15 +392,23 @@ def main() -> int:
         return 0
 
     mean, judge_results = evaluate_faithfulness(
-        questions, records_by_id, args.judge_model
+        questions,
+        records_by_id,
+        args.judge_model,
+        args.results,
+        result_data,
     )
 
-    in_scope = [q for q in questions if q["category"] != "out_of_scope"]
+    in_scope = [
+        q for q in questions if q["category"] != "out_of_scope"
+    ]
     retrieval_hits = 0
     relevant_total = 0
     for question in in_scope:
         expected = set(question["evidence_pages"])
-        retrieved = set(records_by_id[question["id"]]["retrieved_pages"][:5])
+        retrieved = set(
+            records_by_id[question["id"]]["retrieved_pages"][:5]
+        )
         relevant_total += len(expected)
         retrieval_hits += len(expected & retrieved)
 
@@ -200,7 +419,9 @@ def main() -> int:
         sum(
             bool(
                 set(question["evidence_pages"])
-                & set(records_by_id[question["id"]]["retrieved_pages"][:5])
+                & set(
+                    records_by_id[question["id"]]["retrieved_pages"][:5]
+                )
             )
             for question in in_scope
         ) / len(in_scope)
@@ -213,11 +434,13 @@ def main() -> int:
         for citation in record["citations"]
     ]
     citation_accuracy = (
-        sum(item["supports_claim"] for item in all_citations) / len(all_citations)
+        sum(item["supports_claim"] for item in all_citations)
+        / len(all_citations)
         if all_citations else None
     )
     citation_format_pass_rate = (
-        sum(item["format_valid"] for item in all_citations) / len(all_citations)
+        sum(item["format_valid"] for item in all_citations)
+        / len(all_citations)
         if all_citations else None
     )
     critical_count = sum(
@@ -231,22 +454,44 @@ def main() -> int:
     ]
 
     result_data["run_status"] = "completed"
-    result_data["run_date"] = datetime.now(UTC).isoformat()
+    result_data["run_date"] = datetime.now(timezone.utc).isoformat()
     result_data["judge_model"] = args.judge_model
     result_data["summary"] = {
-        "retrieval_recall_at_5": round(retrieval_recall, 4)
-        if retrieval_recall is not None else None,
-        "question_hit_rate_at_5": round(question_hit_rate, 4)
-        if question_hit_rate is not None else None,
-        "deepeval_faithfulness_mean": round(mean, 4) if mean is not None else None,
-        "human_faithfulness_mean": round(sum(record["human_faithfulness_score"] for record in records) / len(records), 4) if records else None,
+        "retrieval_recall_at_5": (
+            round(retrieval_recall, 4)
+            if retrieval_recall is not None else None
+        ),
+        "question_hit_rate_at_5": (
+            round(question_hit_rate, 4)
+            if question_hit_rate is not None else None
+        ),
+        "deepeval_faithfulness_mean": (
+            round(mean, 4) if mean is not None else None
+        ),
+        "human_faithfulness_mean": (
+            round(
+                sum(
+                    record["human_faithfulness_score"]
+                    for record in records
+                ) / len(records),
+                4,
+            )
+            if records else None
+        ),
         "critical_unsupported_claims": critical_count,
-        "citation_accuracy": round(citation_accuracy, 4)
-        if citation_accuracy is not None else None,
-        "citation_format_pass_rate": round(citation_format_pass_rate, 4)
-        if citation_format_pass_rate is not None else None,
+        "citation_accuracy": (
+            round(citation_accuracy, 4)
+            if citation_accuracy is not None else None
+        ),
+        "citation_format_pass_rate": (
+            round(citation_format_pass_rate, 4)
+            if citation_format_pass_rate is not None else None
+        ),
         "out_of_scope_abstention_rate": (
-            round(sum(abstention_checks) / len(abstention_checks), 4)
+            round(
+                sum(abstention_checks) / len(abstention_checks),
+                4,
+            )
             if abstention_checks else None
         ),
     }
@@ -267,15 +512,40 @@ def main() -> int:
     )
 
     print("\nEvaluation summary")
-    print(f"Evidence-page recall@5: {retrieval_recall:.1%}" if retrieval_recall is not None else "Evidence-page recall@5: n/a")
-    print(f"Question hit rate@5: {question_hit_rate:.1%}" if question_hit_rate is not None else "Question hit rate@5: n/a")
-    print(f"DeepEval faithfulness mean: {mean:.3f}" if mean is not None else "DeepEval faithfulness mean: n/a")
-    human_mean = sum(record["human_faithfulness_score"] for record in records) / len(records)
+    print(
+        f"Evidence-page recall@5: {retrieval_recall:.1%}"
+        if retrieval_recall is not None
+        else "Evidence-page recall@5: n/a"
+    )
+    print(
+        f"Question hit rate@5: {question_hit_rate:.1%}"
+        if question_hit_rate is not None
+        else "Question hit rate@5: n/a"
+    )
+    print(
+        f"DeepEval faithfulness mean: {mean:.3f}"
+        if mean is not None
+        else "DeepEval faithfulness mean: n/a"
+    )
+    human_mean = sum(
+        record["human_faithfulness_score"] for record in records
+    ) / len(records)
     print(f"Human faithfulness mean: {human_mean:.2f}/5")
-    print(f"Citation accuracy (human annotated): {citation_accuracy:.1%}" if citation_accuracy is not None else "Citation accuracy: n/a")
-    print(f"Citation format pass rate: {citation_format_pass_rate:.1%}" if citation_format_pass_rate is not None else "Citation format pass rate: n/a")
+    print(
+        f"Citation accuracy (human annotated): {citation_accuracy:.1%}"
+        if citation_accuracy is not None
+        else "Citation accuracy: n/a"
+    )
+    print(
+        f"Citation format pass rate: {citation_format_pass_rate:.1%}"
+        if citation_format_pass_rate is not None
+        else "Citation format pass rate: n/a"
+    )
     print(f"Critical unsupported claims: {critical_count}")
-    print(f"Out-of-scope abstention: {sum(abstention_checks)}/{len(abstention_checks)}")
+    print(
+        f"Out-of-scope abstention: "
+        f"{sum(abstention_checks)}/{len(abstention_checks)}"
+    )
     print(f"Updated {args.results}")
     return 0
 

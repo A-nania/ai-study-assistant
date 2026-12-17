@@ -56,7 +56,7 @@ The key is set only in the current PowerShell session. Never commit it. DeepEval
 python evaluation/run_deepeval.py --validate-only
 ```
 
-This checks that all 30 questions have a corresponding result and that required human annotations are complete. It makes no model calls.
+This checks that all 30 questions have a corresponding result and that annotation fields have valid types. It does not require the human-review fields to be filled; use `--report-only` to see whether human review is complete. It makes no model calls.
 
 ## 5. Generate the deterministic report without Gemini
 

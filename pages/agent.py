@@ -293,12 +293,15 @@ def render(
             export_payload = {
                 "run_status": (
                     "capture_complete"
-                    if {
-                        item.get("id") for item in capture_questions
-                        if item.get("id")
-                    }.issubset({
-                        record.get("question_id") for record in records
-                    })
+                    if (
+                        {
+                            item.get("id") for item in capture_questions
+                            if item.get("id")
+                        }.issubset({
+                            record.get("question_id") for record in records
+                        })
+                        and not any(record.get("capture_error") for record in records)
+                    )
                     else "capture_in_progress"
                 ),
                 "records": records,

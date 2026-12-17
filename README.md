@@ -46,6 +46,8 @@ For a deeper technical explanation, see [Architecture](docs/ARCHITECTURE.md).
 
 ![Quiz setup page](docs/screenshots/quiz-setup.png)
 
+![Agent Mode page, where the agent can search the document, describe it or build a quiz](docs/screenshots/agent-mode.png)
+
 ## Architecture at a glance
 
 ```mermaid

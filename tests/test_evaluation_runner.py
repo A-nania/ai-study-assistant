@@ -137,3 +137,34 @@ def test_report_only_writes_report_without_calling_gemini(tmp_path, monkeypatch)
     assert updated["summary"]["deepeval_faithfulness_mean"] is None
     assert updated["deepeval"] == original_deepeval
     assert updated["human_review_status"] == "complete"
+
+
+
+def test_resume_filter_ignores_out_of_scope_and_duplicate_scores():
+    questions = _questions()
+    in_scope = next(
+        question for question in questions
+        if question["category"] != "out_of_scope"
+    )
+    out_of_scope = next(
+        question for question in questions
+        if question["category"] == "out_of_scope"
+    )
+
+    evaluated = runner._filter_resumable_results(
+        [
+            {"question_id": out_of_scope["id"], "score": 1.0},
+            {"question_id": in_scope["id"], "score": 0.7},
+            {"question_id": in_scope["id"], "score": 1.0},
+        ],
+        {question["id"] for question in questions
+         if question["category"] != "out_of_scope"},
+    )
+
+    assert evaluated == [
+        {"question_id": in_scope["id"], "score": 0.7}
+    ]
+
+
+def test_resume_filter_rejects_non_list_saved_results():
+    assert runner._filter_resumable_results(None, {"N01"}) == []

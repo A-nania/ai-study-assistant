@@ -121,3 +121,85 @@ def test_capture_detects_plain_text_page_references_as_unformatted_citations():
         {"page": 10, "supports_claim": None, "format_valid": False},
         {"page": 13, "supports_claim": None, "format_valid": False},
     ]
+
+
+
+def test_batch_capture_runs_each_question_as_an_independent_agent_turn(monkeypatch):
+    import pages.agent as agent_page
+
+    calls = []
+    client = object()
+
+    def fake_run_agent(**kwargs):
+        calls.append(kwargs)
+        return {
+            "reply": f"Answer for {kwargs['user_message']} [Page 2]",
+            "actions": [
+                {
+                    "tool": "Search Material",
+                    "result": {
+                        "result": {
+                            "passages": "[Page 2] Supporting lecture text",
+                            "retrieved_pages": [2],
+                        }
+                    },
+                }
+            ],
+        }
+
+    monkeypatch.setattr(agent_page, "get_client", lambda: client)
+    monkeypatch.setattr(agent_page, "run_agent", fake_run_agent)
+
+    questions = [
+        {"id": "N01", "question": "Question one"},
+        {"id": "N02", "question": "Question two"},
+    ]
+    progress = []
+
+    records = agent_page.capture_evaluation_batch(
+        questions=questions,
+        pages=[{"page": 2, "text": "Supporting lecture text"}],
+        formatted_text="[Page 2] Supporting lecture text",
+        file_name="Lecture-4.pdf",
+        word_count=100,
+        on_progress=lambda done, total: progress.append((done, total)),
+    )
+
+    assert [record["question_id"] for record in records] == ["N01", "N02"]
+    assert all(record["retrieved_pages"] == [2] for record in records)
+    assert all(record["retrieval_context"] for record in records)
+    assert len(calls) == 2
+    assert all(call["history"] == [] for call in calls)
+    assert all(call["client"] is client for call in calls)
+    assert progress == [(1, 2), (2, 2)]
+
+
+def test_batch_capture_records_individual_failures_and_continues(monkeypatch):
+    import pages.agent as agent_page
+
+    monkeypatch.setattr(agent_page, "get_client", lambda: object())
+    call_count = 0
+
+    def fake_run_agent(**kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            raise RuntimeError("temporary failure")
+        return {"reply": "Supported answer [Page 2]", "actions": []}
+
+    monkeypatch.setattr(agent_page, "run_agent", fake_run_agent)
+
+    records = agent_page.capture_evaluation_batch(
+        questions=[
+            {"id": "N01", "question": "Question one"},
+            {"id": "N02", "question": "Question two"},
+        ],
+        pages=[{"page": 2, "text": "text"}],
+        formatted_text="[Page 2] text",
+        file_name="Lecture-4.pdf",
+        word_count=10,
+    )
+
+    assert records[0]["capture_error"] is True
+    assert records[1]["actual_output"] == "Supported answer [Page 2]"
+    assert len(records) == 2

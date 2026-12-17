@@ -41,19 +41,6 @@ doc_loaded = bool(
 
 render_sidebar(doc_loaded)
 
-with st.sidebar:
-    agent_active = st.session_state.get("active_view") == "Agent Mode"
-
-    if st.button(
-        "Agent Mode",
-        icon=":material/auto_awesome:",
-        key="nav_agent_mode",
-        type="primary" if agent_active else "secondary",
-        use_container_width=True,
-    ):
-        st.session_state["active_view"] = "Agent Mode"
-        st.rerun()
-
 
 # ---------------------------------------------------------
 # PAGE ROUTING

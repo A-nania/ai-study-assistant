@@ -123,6 +123,38 @@ def test_capture_detects_plain_text_page_references_as_unformatted_citations():
     ]
 
 
+def test_capture_accepts_bracketed_multiple_page_citations():
+    result = {
+        "reply": (
+            "The practice tasks connect these ideas [Page 6, 14], "
+            "and the hurdles exercises use iteration [Page 10 and 13]."
+        ),
+        "actions": [],
+    }
+
+    record = build_evaluation_record("H10", "Connect the lecture topics.", result)
+
+    assert record["citations"] == [
+        {"page": 6, "supports_claim": None, "format_valid": True},
+        {"page": 14, "supports_claim": None, "format_valid": True},
+        {"page": 10, "supports_claim": None, "format_valid": True},
+        {"page": 13, "supports_claim": None, "format_valid": True},
+    ]
+
+
+def test_capture_keeps_part_markers_attached_to_the_correct_page():
+    result = {
+        "reply": "The source is shown here [Page 12, Part 2].",
+        "actions": [],
+    }
+
+    record = build_evaluation_record("H10", "Find the function.", result)
+
+    assert record["citations"] == [
+        {"page": 12, "supports_claim": None, "format_valid": True}
+    ]
+
+
 
 def test_batch_capture_runs_each_question_as_an_independent_agent_turn(monkeypatch):
     import pages.agent as agent_page

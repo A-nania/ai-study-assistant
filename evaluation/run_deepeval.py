@@ -116,11 +116,27 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
         status = getattr(current, "status_code", None)
         if status in {429, 500, 502, 503, 504}:
             return True
+        # Gemini requests can also fail transiently at the HTTP transport
+        # layer without an HTTP status code (for example, a dropped socket).
+        transient_transport_errors = {
+            "RemoteProtocolError",
+            "ConnectError",
+            "ReadError",
+            "ReadTimeout",
+            "WriteError",
+            "WriteTimeout",
+            "PoolTimeout",
+            "ConnectTimeout",
+        }
+        if type(current).__name__ in transient_transport_errors:
+            return True
         message = str(current).lower()
         if any(token in message for token in (
             "429", "500", "502", "503", "504",
             "resource_exhausted", "service_unavailable",
             "high demand", "temporarily unavailable",
+            "server disconnected without sending a response",
+            "connection reset", "connection refused",
         )):
             return True
         current = current.__cause__ or current.__context__

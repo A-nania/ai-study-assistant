@@ -546,6 +546,58 @@ def test_split_without_overlap_still_covers_all_text():
     assert "".join(passages).replace(" ", "") == text.replace(" ", "")
 
 
+def test_retrieval_tokens_remove_common_english_function_words():
+    assert ai._retrieval_tokens("What is the time complexity of quicksort?") == [
+        "time",
+        "complexity",
+        "quicksort",
+    ]
+    assert ai._retrieval_tokens("What is the difference between TCP and UDP?") == [
+        "difference",
+        "tcp",
+        "udp",
+    ]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "What is the time complexity of quicksort?",
+        "What is the difference between TCP and UDP?",
+        "Explain Python decorators and give an example using property.",
+        "Describe Dijkstra's shortest-path algorithm and prove its correctness.",
+    ],
+)
+def test_out_of_scope_queries_do_not_match_pages_only_on_function_words(query):
+    pages = [
+        {
+            "page": 1,
+            "text": (
+                "This is the introduction to the lecture. "
+                "The material is about basic computing and the course."
+            ),
+        },
+        {
+            "page": 2,
+            "text": (
+                "In this section, we explain how the program works. "
+                "It is used for the practice exercise."
+            ),
+        },
+    ]
+
+    passages, page_numbers = retrieve_relevant_pages(
+        pages,
+        query,
+        max_chars=900,
+        include_page_numbers=True,
+        sample_when_no_match=False,
+    )
+
+    assert passages == ""
+    assert page_numbers == []
+
+
 def test_unmatched_query_returns_nothing_when_sampling_is_off():
     pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
 

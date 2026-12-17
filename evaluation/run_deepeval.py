@@ -375,19 +375,14 @@ def _human_review_metrics(
     records: list[dict],
 ) -> dict[str, Any]:
     """Calculate human-review completion using only applicable annotations."""
-    in_scope_ids = {
-        question["id"]
-        for question in questions
-        if question["category"] != "out_of_scope"
-    }
-    in_scope_records = [records_by_id[qid] for qid in in_scope_ids]
-
+    # The evaluation plan requires a human faithfulness score for every
+    # answer, including the five out-of-scope cases.
     reviewed_scores = [
         record["human_faithfulness_score"]
-        for record in in_scope_records
+        for record in records
         if type(record.get("human_faithfulness_score")) is int
     ]
-    faithfulness_complete = len(reviewed_scores) == len(in_scope_records)
+    faithfulness_complete = len(reviewed_scores) == len(records)
     human_mean = (
         sum(reviewed_scores) / len(reviewed_scores)
         if reviewed_scores and faithfulness_complete else None
@@ -441,7 +436,7 @@ def _human_review_metrics(
         "all_citations": all_citations,
         "progress": {
             "faithfulness_scores_reviewed": len(reviewed_scores),
-            "faithfulness_scores_total": len(in_scope_records),
+            "faithfulness_scores_total": len(records),
             "records_total": len(records),
             "critical_claim_reviews_completed": len(reviewed_critical),
             "citation_support_reviews_completed": len(reviewed_citations),
@@ -720,7 +715,7 @@ def main() -> int:
     )
     print(
         f"Human review status: {result_data['human_review_status']} "
-        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} in-scope faithfulness scores)"
+        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} faithfulness scores)"
     )
     if args.report_only and mean is None:
         print(

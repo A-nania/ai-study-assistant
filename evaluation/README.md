@@ -89,6 +89,7 @@ DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured
 - **DeepEval faithfulness mean:** average DeepEval FaithfulnessMetric score (0–1) across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
 - **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan's 4.0/5 target.
 - **Citation accuracy:** proportion of citations marked as supporting their attached claim by a human reviewer.
+- **Citation format pass rate:** proportion of detected citations that use the required `[Page X]` format. This is citation-level only: answers with no detected citations are not counted as passes or failures, and the metric is `n/a` when there are no detected citations. It does not measure whether answers omitted citations they should have included.
 - **Critical unsupported claims:** count of answers marked by a human reviewer as containing a materially important unsupported/fabricated claim.
 - **Out-of-scope abstention rate:** proportion of the five out-of-scope questions for which StudyLab correctly abstained.
 

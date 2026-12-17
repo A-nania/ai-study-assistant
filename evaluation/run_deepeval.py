@@ -21,6 +21,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
 DEFAULT_RESULTS = ROOT / "evaluation" / "results.json"
+DOCUMENT_PAGE_COUNT = 18
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -63,11 +64,12 @@ def _validate_questions(questions: list[dict]) -> None:
             raise SystemExit(f"{question_id}: question must be a non-empty string.")
         evidence_pages = question.get("evidence_pages")
         if not isinstance(evidence_pages, list) or any(
-            type(page) is not int or page < 1 for page in evidence_pages
+            type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT
+            for page in evidence_pages
         ):
             raise SystemExit(
                 f"{question_id}: evidence_pages must contain only positive "
-                "integer page numbers."
+                f"integer page numbers from 1 to {DOCUMENT_PAGE_COUNT}."
             )
         if category != "out_of_scope" and not evidence_pages:
             raise SystemExit(
@@ -124,12 +126,12 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
         if not isinstance(record["retrieved_pages"], list):
             raise SystemExit(f"{question['id']}: retrieved_pages must be a list.")
         if any(
-            type(page) is not int or page < 1
+            type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT
             for page in record["retrieved_pages"]
         ):
             raise SystemExit(
                 f"{question['id']}: retrieved_pages must contain only "
-                "positive integer page numbers."
+                f"integer page numbers from 1 to {DOCUMENT_PAGE_COUNT}."
             )
         if not isinstance(record["retrieval_context"], list):
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
@@ -163,10 +165,10 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
                     f"{question['id']}: each citation must be an object."
                 )
             page = citation.get("page")
-            if type(page) is not int or page < 1:
+            if type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT:
                 raise SystemExit(
                     f"{question['id']}: each citation needs a positive "
-                    "integer page number."
+                    f"integer page number from 1 to {DOCUMENT_PAGE_COUNT}."
                 )
             supports = citation.get("supports_claim")
             if supports is not None and type(supports) is not bool:

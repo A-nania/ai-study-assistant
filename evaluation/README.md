@@ -13,10 +13,8 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 
 1. Run StudyLab locally and upload the exact `Lecture-4.pdf`.
 2. Open **Agent Mode** and expand **Day 4 evaluation capture**.
-3. Select the matching test ID (for example, `N01`) before submitting that question in the chat.
-4. Copy the question exactly from the dataset, submit it, and wait for the agent's answer.
-5. Repeat for all 30 questions. If you need to correct a question, capture it again using the same ID; the newest capture replaces the previous one for that ID.
-6. Download **captured evaluation JSON** from the capture panel.
+3. Click **Run all 30 evaluation questions**. StudyLab runs each dataset question as a fresh Agent Mode turn, records the answer and actual tool traces, and displays progress. Keep the page open until the batch finishes.
+4. Download **captured evaluation JSON** from the capture panel. If individual requests fail, rerun those IDs manually using the selector and chat.
 
 The export records the exact final answer, the exact passage strings returned by the Agent Mode `search_material` tool, and the retriever's actual ranked page IDs before passage order is restored for the model. The capture parser unwraps the tool execution result envelope before reading these fields. The evaluation runner uses the first five ranked IDs for its top-five metrics. If the agent does not call `search_material`, the retrieval fields remain empty. Do not fill them with guessed pages or manually selected context.
 

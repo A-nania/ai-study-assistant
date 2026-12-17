@@ -293,6 +293,26 @@ def _get_deepeval_state(result_data: dict[str, Any]) -> dict[str, Any]:
     return previous if isinstance(previous, dict) else {}
 
 
+def _validated_judge_score(raw_score: Any, question_id: str) -> float:
+    """Reject invalid judge output before it can enter saved evaluation metrics."""
+    if isinstance(raw_score, bool):
+        raise SystemExit(
+            f"{question_id}: DeepEval returned an invalid faithfulness score."
+        )
+    try:
+        score = float(raw_score)
+    except (TypeError, ValueError) as exc:
+        raise SystemExit(
+            f"{question_id}: DeepEval returned an invalid faithfulness score."
+        ) from exc
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        raise SystemExit(
+            f"{question_id}: DeepEval returned a faithfulness score "
+            "outside the valid range [0, 1]."
+        )
+    return score
+
+
 def _filter_resumable_results(
     previous_results: Any,
     in_scope_ids: set[str],
@@ -461,7 +481,7 @@ def evaluate_faithfulness(
                 )
                 time.sleep(delay)
 
-        score = float(metric.score)
+        score = _validated_judge_score(metric.score, question["id"])
         passed = bool(metric.is_successful())
         scores.append(score)
         record["faithfulness_score"] = round(score, 4)

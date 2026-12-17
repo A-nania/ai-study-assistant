@@ -1,0 +1,56 @@
+"""Tests for the evaluation runner's input validation."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from evaluation.run_deepeval import validate_records
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _questions():
+    return json.loads(
+        (ROOT / "evaluation" / "test_questions.json").read_text(encoding="utf-8")
+    )["questions"]
+
+
+def _record(question):
+    record = {
+        "question_id": question["id"],
+        "actual_output": "Captured answer",
+        "retrieved_pages": question["evidence_pages"][:5],
+        "retrieval_context": ["Captured source passage"],
+        "citations": [{"page": 1, "supports_claim": True}],
+        "human_faithfulness_score": 5,
+        "critical_unsupported_claim": False,
+    }
+    if question["category"] == "out_of_scope":
+        record["out_of_scope_abstained"] = True
+    return record
+
+
+def test_validation_accepts_complete_dataset_records():
+    questions = _questions()
+    records = [_record(question) for question in questions]
+
+    validate_records(questions, records)
+
+
+def test_validation_rejects_missing_question_records():
+    questions = _questions()
+    records = [_record(question) for question in questions[:-1]]
+
+    with pytest.raises(SystemExit, match="exactly the 30 dataset questions"):
+        validate_records(questions, records)
+
+
+def test_validation_rejects_invalid_human_score():
+    questions = _questions()
+    records = [_record(question) for question in questions]
+    records[0]["human_faithfulness_score"] = 6
+
+    with pytest.raises(SystemExit, match="human_faithfulness_score"):
+        validate_records(questions, records)

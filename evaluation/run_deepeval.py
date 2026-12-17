@@ -308,6 +308,8 @@ def evaluate_faithfulness(
     )
 
     previous = result_data.get("deepeval", {})
+    if not isinstance(previous, dict):
+        previous = {}
     if previous.get("judge_model") == judge_model:
         in_scope_ids = {
             question["id"]

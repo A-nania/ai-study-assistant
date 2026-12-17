@@ -100,6 +100,8 @@ def test_validation_rejects_duplicate_dataset_question_ids():
     ("field", "value", "message"),
     [
         ("category", "unknown", "category"),
+        ("category", [], "category"),
+        ("category", {}, "category"),
         ("question", "", "question must be a non-empty string"),
         ("evidence_pages", [True], "evidence_pages"),
         ("evidence_pages", ["3"], "evidence_pages"),

@@ -11,10 +11,8 @@ from pages import (
     summary_audio,
     teach_back,
 )
-
 from state import initialize_session_state
 from ui import inject_css, render_empty_state, render_sidebar
-
 
 st.set_page_config(
     page_title="StudyLab",

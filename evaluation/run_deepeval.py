@@ -11,10 +11,9 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
@@ -232,7 +231,7 @@ def main() -> int:
     ]
 
     result_data["run_status"] = "completed"
-    result_data["run_date"] = datetime.now(timezone.utc).isoformat()
+    result_data["run_date"] = datetime.now(UTC).isoformat()
     result_data["judge_model"] = args.judge_model
     result_data["summary"] = {
         "retrieval_recall_at_5": round(retrieval_recall, 4)

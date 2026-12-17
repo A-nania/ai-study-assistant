@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+# Lets `python -m pytest` find the project's root modules without setting
+# PYTHONPATH by hand.
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".venv", "venv"]
+
+[tool.ruff.lint]
+# pycodestyle errors, pyflakes, import sorting, bugbear and pyupgrade.
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "E501",  # long prompt strings are easier to read unwrapped
+]

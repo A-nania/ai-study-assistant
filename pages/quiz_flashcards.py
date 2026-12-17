@@ -7,9 +7,8 @@ import io
 
 import streamlit as st
 
-from core.errors import safe_user_message
-
 from ai import generate_flashcards, generate_quiz
+from core.errors import safe_user_message
 from ui import render_page_header
 
 

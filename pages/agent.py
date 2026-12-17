@@ -14,7 +14,6 @@ from ai import get_client
 from core.errors import safe_user_message
 from ui import render_page_header
 
-
 logger = logging.getLogger(__name__)
 
 PAGE_MARKER_RE = re.compile(r"\[Page (\d+)(?:, Part \d+)?\]", re.IGNORECASE)

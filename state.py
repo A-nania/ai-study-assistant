@@ -9,7 +9,6 @@ import streamlit as st
 
 from extract import DocumentPage, format_pages_for_llm
 
-
 DOCUMENT_KEYS = (
     "file_id",
     "doc_hash",

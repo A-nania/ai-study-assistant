@@ -20,7 +20,6 @@ from ai import (
 from config import settings
 from core.errors import AIServiceError, safe_user_message
 
-
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_CALLS = 5
@@ -572,7 +571,7 @@ def _grade_quiz_submission(
     results = []
 
     for index, (answer, question) in enumerate(
-        zip(answers, questions),
+        zip(answers, questions, strict=True),
         start=1,
     ):
         if not isinstance(question, dict):

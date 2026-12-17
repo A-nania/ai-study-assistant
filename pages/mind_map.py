@@ -2,7 +2,6 @@
 """Concept Mind Map page."""
 
 import streamlit as st
-
 from streamlit_agraph import Config, Edge, Node, agraph
 
 from ai import generate_concept_map

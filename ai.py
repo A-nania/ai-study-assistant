@@ -18,16 +18,15 @@ from __future__ import annotations
 
 import hashlib
 import io
-import logging
-from concurrent.futures import ThreadPoolExecutor
 import json
+import logging
 import random
 import re
 import time
-
-import numpy as np
+from concurrent.futures import ThreadPoolExecutor
 from typing import TypeVar
 
+import numpy as np
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -37,14 +36,13 @@ from pydantic import BaseModel, ValidationError
 from config import get_api_key, settings
 from core.errors import AIServiceError
 from schemas import (
-    DocumentSummary,
     ConceptMap,
+    DocumentSummary,
     FeynmanGrade,
-    QuizSet,
     FlashcardSet,
     NotesDiffReport,
+    QuizSet,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -437,7 +435,7 @@ def _prepare_long_context(
         return formatted_text
 
     cache_key = hashlib.sha256(
-        f"{MODEL_ID}:{CHUNK_CHAR_LIMIT}:{formatted_text}".encode("utf-8")
+        f"{MODEL_ID}:{CHUNK_CHAR_LIMIT}:{formatted_text}".encode()
     ).hexdigest()
 
     try:
@@ -534,9 +532,8 @@ def verify_quote_in_page(
     if not page_text:
         return False
 
-    normalize = lambda value: re.sub(
-        r"\s+", " ", value.strip().lower()
-    )
+    def normalize(value: str) -> str:
+        return re.sub(r"\s+", " ", value.strip().lower())
 
     return normalize(quote) in normalize(page_text)
 

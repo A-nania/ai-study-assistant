@@ -5,11 +5,9 @@ import html
 
 import streamlit as st
 
-from core.errors import safe_user_message
-
 from ai import generate_audio_recap, generate_summary, verify_quote_in_page
+from core.errors import safe_user_message
 from ui import render_page_header
-
 
 # The cache is shared by every session on the server, so bound its size and
 # age to keep memory use predictable. Entries are keyed by document content.

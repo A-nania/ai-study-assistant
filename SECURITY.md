@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Security fixes are developed against the active `main` branch. The `stage-5-production-readiness` branch is the current hardening branch.
+Security fixes are developed against the `main` branch.
 
 ## Reporting a vulnerability
 

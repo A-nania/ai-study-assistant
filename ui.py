@@ -14,7 +14,6 @@ from state import (
     store_document,
 )
 
-
 # ---------------------------------------------------------
 # SAMPLE DOCUMENT
 # ---------------------------------------------------------
@@ -1249,7 +1248,6 @@ def render_sidebar(doc_loaded: bool):
         if doc_loaded:
             file_name = html.escape(st.session_state.get("file_name", "Untitled material"))
             page_count = len(st.session_state.get("pages", []))
-            word_count = st.session_state.get("word_count", 0)
             st.markdown(
                 '<div class="sidebar-section-label active-material-label">ACTIVE MATERIAL</div>'
                 '<div class="sidebar-material-card">'

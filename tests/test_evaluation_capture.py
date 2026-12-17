@@ -54,3 +54,26 @@ def test_capture_ignores_non_search_tool_passages():
 
     assert record["retrieved_pages"] == []
     assert record["retrieval_context"] == []
+
+
+def test_retriever_can_return_ranked_page_ids_without_changing_context():
+    from ai import retrieve_relevant_pages
+
+    pages = [
+        {"page": 1, "text": "apples fruit orchard harvest"},
+        {"page": 2, "text": "banana banana banana fruit"},
+        {"page": 3, "text": "banana plant tropical fruit"},
+    ]
+
+    passages, ranked_pages = retrieve_relevant_pages(
+        pages,
+        "banana",
+        max_chars=2_000,
+        include_page_numbers=True,
+    )
+
+    assert ranked_pages[0] == 2
+    assert set(ranked_pages) == {2, 3}
+    assert "[Page 2]" in passages
+    assert "[Page 3]" in passages
+    assert "[Page 1]" not in passages

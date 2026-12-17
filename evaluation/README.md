@@ -26,6 +26,7 @@ Each record must have this shape:
   "citations": [
     {"page": 2, "supports_claim": true}
   ],
+  "human_faithfulness_score": 5,
   "critical_unsupported_claim": false
 }
 ```
@@ -35,7 +36,7 @@ For every out-of-scope question, also add `"out_of_scope_abstained": true` only 
 Important:
 - `retrieved_pages` must be the actual top-five page numbers returned by StudyLab, in ranking order. Do not infer them from the final answer.
 - `retrieval_context` must contain the actual passages supplied to Gemini, not the full PDF or a manually selected replacement.
-- Review each citation against the cited page and set `supports_claim` yourself.
+- Review each citation against the cited page and set `supports_claim` yourself. Score every answer from 1–5 using the rubric in `docs/EVALUATION_PLAN.md`, including out-of-scope answers, and store it as `human_faithfulness_score`.
 - Set `critical_unsupported_claim` to true if the answer contains a materially important unsupported or fabricated claim.
 - Preserve exact answers, including errors. Do not edit outputs to make them look correct.
 - Do not put API keys or secrets in this file.
@@ -80,7 +81,8 @@ DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the exact ca
 
 - **Evidence-page recall@5:** relevant evidence pages retrieved in the top five divided by all expected evidence pages. This is a page-level recall measure.
 - **Question hit rate@5:** proportion of the 25 in-scope questions with at least one expected evidence page in the top five. Compare this with the plan's 80% question-level target.
-- **Faithfulness mean:** average DeepEval FaithfulnessMetric score across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
+- **DeepEval faithfulness mean:** average DeepEval FaithfulnessMetric score (0–1) across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
+- **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan’s 4.0/5 target.
 - **Citation accuracy:** proportion of citations marked as supporting their attached claim by a human reviewer.
 - **Critical unsupported claims:** count of answers marked by a human reviewer as containing a materially important unsupported/fabricated claim.
 - **Out-of-scope abstention rate:** proportion of the five out-of-scope questions for which StudyLab correctly abstained.

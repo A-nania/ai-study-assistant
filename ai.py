@@ -159,6 +159,13 @@ def _friendly_ai_error(error: Exception) -> str:
     return "Gemini couldn't complete this request. Please try again."
 
 
+def _final_retry_message(error: Exception | None) -> str:
+    """Message after the last retry: keep a usage-limit error recognisable."""
+    if error is not None and _friendly_ai_error(error).startswith("Gemini's usage limit"):
+        return _friendly_ai_error(error)
+    return _temporary_failure_message()
+
+
 def _temporary_failure_message() -> str:
     """Return a provider-independent message after retries are exhausted."""
     return (
@@ -255,7 +262,7 @@ def _generate_text(
 
             time.sleep(delay)
 
-    raise AIServiceError(_temporary_failure_message()) from last_error
+    raise AIServiceError(_final_retry_message(last_error)) from last_error
 
 
 def _parse_json_response(raw_text: str) -> dict:
@@ -750,6 +757,55 @@ def _resolve_document_pages(pages: list[dict] | None = None) -> list[dict] | Non
         return None
 
 
+def drop_unknown_page_references(result: BaseModel, pages: list[dict] | None) -> int:
+    """Remove items and page numbers that cite pages missing from the document.
+
+    Use only where list items are independent (summary entries, note gaps,
+    grading evidence), so one wrong page number does not discard the whole
+    result. Slides often print their own numbers, which can differ from the
+    document's page order. Raises if a non-empty list would be left empty.
+    Returns how many references were removed.
+    """
+    if not pages:
+        return 0
+
+    valid_pages = {int(page["page"]) for page in pages if page.get("page") is not None}
+    removed = 0
+    for name, value in result:
+        if not isinstance(value, list) or not value:
+            continue
+        if name == "source_pages":
+            kept = [
+                number for number in value
+                if isinstance(number, int) and not isinstance(number, bool)
+                and number in valid_pages
+            ]
+        else:
+            kept = [
+                item for item in value
+                if not (
+                    isinstance(item, BaseModel)
+                    and isinstance(getattr(item, "source_page", None), int)
+                    and item.source_page not in valid_pages
+                )
+            ]
+        if len(kept) == len(value):
+            continue
+        if not kept:
+            raise AIServiceError(
+                "The generated result cited pages that do not exist in your document. Please try again."
+            )
+        removed += len(value) - len(kept)
+        setattr(result, name, kept)
+
+    if removed:
+        logger.warning(
+            "Removed %s generated item(s) citing pages absent from the document.",
+            removed,
+        )
+    return removed
+
+
 def validate_source_references(result: BaseModel, pages: list[dict] | None) -> None:
     """Reject citations to pages absent from the uploaded document.
 
@@ -857,6 +913,7 @@ def generate_summary(
             ):
                 item.quote = ""
 
+    drop_unknown_page_references(result, document_pages)
     validate_source_references(result, document_pages)
     return result
 
@@ -973,7 +1030,7 @@ def teach_back_chat_stream(
                 raise AIServiceError(_friendly_ai_error(error)) from error
 
             if attempt == MAX_RETRIES - 1:
-                raise AIServiceError(_temporary_failure_message()) from error
+                raise AIServiceError(_final_retry_message(error)) from error
 
             delay = _retry_delay(attempt)
 
@@ -1009,6 +1066,7 @@ def grade_feynman_explanation(
     prompt = prompts.feynman_grade_prompt(source, topic, user_explanation)
 
     result = _generate_structured(client, prompt, FeynmanGrade)
+    drop_unknown_page_references(result, pages or _resolve_document_pages())
     validate_source_references(result, pages or _resolve_document_pages())
 
     if not 1 <= result.score <= 10:
@@ -1198,6 +1256,7 @@ def compare_notes_to_textbook(
     prompt = prompts.notes_diff_prompt(source, student_notes[:MAX_NOTES_CHARS])
 
     result = _generate_structured(client, prompt, NotesDiffReport)
+    drop_unknown_page_references(result, pages or _resolve_document_pages())
     validate_source_references(result, pages or _resolve_document_pages())
 
     if not 0 <= result.coverage_percent <= 100:

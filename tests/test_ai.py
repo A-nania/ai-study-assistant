@@ -617,3 +617,89 @@ def test_unmatched_query_still_samples_pages_for_broad_features():
     pages = [{"page": 1, "text": "Mitochondria produce ATP."}]
 
     assert retrieve_relevant_pages(pages, "cafeteria lunch menu", max_chars=500)
+
+
+def _summary_with_pages(*page_numbers):
+    return DocumentSummary(
+        title="Robot Control",
+        tldr="Robots follow loops. They test conditions. They plant beepers.",
+        key_terms=[
+            {"term": f"Term {n}", "definition": "A definition.", "quote": "", "source_page": n}
+            for n in page_numbers
+        ],
+        sections=[],
+    )
+
+
+def test_summary_entry_citing_a_printed_slide_number_is_dropped_not_fatal(monkeypatch):
+    # Live check on 18 Dec 2026: an 18-page lecture whose slides print their
+    # own numbers (one higher than the page order) failed the whole summary.
+    pages = [{"page": n, "text": f"Slide text {n}. {n + 1}CSE 1061"} for n in range(1, 19)]
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_prepare_long_context", lambda *args, **kwargs: "source")
+    monkeypatch.setattr(ai, "_generate_structured", lambda *args, **kwargs: _summary_with_pages(5, 19))
+
+    summary = ai.generate_summary("source", pages=pages)
+
+    assert [term.source_page for term in summary.key_terms] == [5]
+
+
+def test_unknown_page_references_fail_when_nothing_valid_remains():
+    pages = [{"page": 1, "text": "Only page."}]
+
+    with pytest.raises(ai.AIServiceError, match="pages that do not exist"):
+        ai.drop_unknown_page_references(_summary_with_pages(7), pages)
+
+
+def test_unknown_page_references_leave_valid_results_untouched():
+    pages = [{"page": 1, "text": "A."}, {"page": 2, "text": "B."}]
+    summary = _summary_with_pages(1, 2)
+
+    assert ai.drop_unknown_page_references(summary, pages) == 0
+    assert [term.source_page for term in summary.key_terms] == [1, 2]
+
+
+def test_shared_reminder_says_to_ignore_printed_slide_numbers():
+    import prompts
+
+    assert "Ignore page or slide numbers printed inside the text" in prompts.UNTRUSTED_DATA_REMINDER
+
+
+def test_persistent_usage_limit_is_reported_as_usage_limit(monkeypatch):
+    # A 429 that survives every retry used to be reported as "still
+    # unavailable", which hides that the quota or rate limit was reached.
+    class RateLimited(Exception):
+        status_code = 429
+
+    class FakeModels:
+        calls = 0
+
+        def generate_content(self, **kwargs):
+            FakeModels.calls += 1
+            raise RateLimited("429 RESOURCE_EXHAUSTED")
+
+    class FakeClient:
+        models = FakeModels()
+
+    monkeypatch.setattr(ai.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(ai.AIServiceError, match="usage limit has been reached"):
+        ai._generate_text(FakeClient(), "prompt", show_retry_feedback=False)
+    assert FakeModels.calls == ai.MAX_RETRIES
+
+
+def test_persistent_outage_still_reports_temporary_unavailability(monkeypatch):
+    class Unavailable(Exception):
+        status_code = 503
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            raise Unavailable("503 UNAVAILABLE")
+
+    class FakeClient:
+        models = FakeModels()
+
+    monkeypatch.setattr(ai.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(ai.AIServiceError, match="still unavailable"):
+        ai._generate_text(FakeClient(), "prompt", show_retry_feedback=False)

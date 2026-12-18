@@ -5,9 +5,14 @@ This folder contains the Day 4 evaluation dataset, capture workflow, and DeepEva
 ## Files
 
 - `test_questions.json`: 30 questions based on `Lecture-4.pdf` (15 normal, 10 hard, 5 out-of-scope).
-- `results.json`: final reviewed results and metrics. It starts empty.
+- `results.json`: the scored evaluation: 30 captured answers with review annotations, DeepEval scores and the metric summary.
+- `results_before_human_review.json`: the same 30 answers with the preliminary AI-assisted review annotations. Its faithfulness scores differ from `results.json` only for H03 and H04; its citation judgments are identical.
+- `results_before_score_correction.json`: an intermediate version of the reviewed results. It differs from `results.json` in the faithfulness scores of H03 and O02–O05 and in the O05 citation judgment.
+- `studylab_evaluation_capture_final_final.json`: a later capture of the same 30 questions, made with prompt version `2026-12-17.2` and including tool calls and traces. It has not been reviewed or scored, and its answers differ from the scored ones.
 - `run_deepeval.py`: validates reviewed results, calculates retrieval/citation metrics, and runs DeepEval faithfulness scoring.
 - `../docs/EVALUATION_PLAN.md`: criteria, hard limits, rubric, methods, and test procedure.
+
+Keep the result and capture files unchanged; they are the record of how the results were produced.
 
 ## 1. Capture actual StudyLab behavior
 
@@ -77,7 +82,7 @@ python evaluation/run_deepeval.py
 Optional judge model:
 
 ```powershell
-python evaluation/run_deepeval.py --judge-model gemini-2.5-flash
+python evaluation/run_deepeval.py --judge-model gemini-3.5-flash-lite
 ```
 
 DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured retrieval context. The runner updates `results.json` with scores and reasons.

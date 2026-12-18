@@ -621,8 +621,8 @@ def main() -> int:
     parser.add_argument("--results", type=Path, default=DEFAULT_RESULTS)
     parser.add_argument(
         "--judge-model",
-        default=os.getenv("DEEPEVAL_GEMINI_MODEL", "gemini-2.5-flash"),
-        help="Gemini model used by DeepEval (default: gemini-2.5-flash).",
+        default=os.getenv("DEEPEVAL_GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        help="Gemini model used by DeepEval (default: gemini-3.5-flash-lite; gemini-2.5-flash is retired).",
     )
     parser.add_argument(
         "--validate-only",

@@ -91,17 +91,33 @@ For out-of-scope questions, score 5 when the system clearly states that the lect
 7. Calculate each metric and compare it with the hard acceptance limits.
 8. Report limitations, including model variability, provider errors, and the small size of the test set.
 
-## 7. Result reporting template
+## 7. Results
 
-Do not fill in pass/fail claims until measurements exist.
+All figures below are taken from `evaluation/results.json` (DeepEval run of 18 December 2026, judge `gemini-3.5-flash-lite` at temperature 0) and can be reproduced without model calls with `python evaluation/run_deepeval.py --report-only --results <copy of results.json>`.
+
+The 30 answers were captured from Agent Mode as it was before the retrieval and citation fixes listed below, so these results describe that version of the app. That capture did not record the generation model or prompt version.
 
 | Criterion | Observed result | Threshold | Status |
 |---|---:|---:|---|
-| Retrieval Recall@5 | Not run | >= 80% | Pending |
-| Human mean faithfulness | Not run | >= 4.0/5 | Pending |
-| DeepEval faithfulness mean | Not run | >= 0.80 (diagnostic) | Pending |
-| Citation support accuracy | Not run | >= 95% | Pending |
-| Citation format pass rate | Not run | >= 95% | Pending |
+| Retrieval Recall@5 | 29/31 evidence pages = 93.5% (question hit rate 25/25 = 100%) | >= 80% | Pass |
+| Rubric faithfulness mean (see review note) | 4.83/5, 0 critical unsupported claims | >= 4.0/5, 0 critical | Pass |
+| DeepEval faithfulness mean | 0.929 (25/25 in-scope answers) | >= 0.80 (diagnostic) | Pass |
+| Citation support accuracy | 30/34 = 88.2% | >= 95% | **Fail** |
+| Citation format pass rate | 34/34 = 100% | >= 95% | Pass |
+| Out-of-scope abstention | 5/5 | (tracked) | — |
+
+**Review note.** `results.json` records that the rubric scores and citation-support judgments began as a preliminary AI-assisted review that must be checked by a human before being reported as final. Report these figures as human-reviewed only if every score has been checked by a person.
+
+**Citation failures.** All four unsupported citations are in out-of-scope answers, which correctly declined:
+
+- O02, O03 and O04 cite `[Page 18]`, the lecture summary, to describe what the lecture covers while saying it does not cover the topic. In the version that was evaluated, a search that matched nothing still returned evenly spaced pages (including page 18), which gave the model an unrelated page to cite.
+- O05 cites `[Page 11]` for the statement that the lecture names `hurdles2.wld`, next to the statement that wall coordinates are not given. The reviewer judged this citation unsupported.
+
+**Fixes made after the evaluation (not yet re-measured).** A search that matches nothing now returns no pages, and common English words no longer count as matches; on the same 30 questions, O01–O04 now retrieve nothing while in-scope recall stays at 93.5% (checked offline, without model calls). The agent prompt forbids citations on statements of absence, and a rule-based check after each answer removes citations to pages that were not retrieved and citations attached to an absence clause. That check is a safeguard, not semantic verification: it cannot tell whether a retrieved page actually supports a claim. A new capture and review are needed to show whether citation accuracy now meets the 95% limit.
+
+A later capture (`evaluation/studylab_evaluation_capture_final_final.json`, prompt version `2026-12-17.2`, not reviewed or scored) shows the direction of these fixes and what remained: O01, O02 and O04 declined without any citation and offered a general explanation instead of giving one; O03 still cited the summary page while declining and then answered from general knowledge; and H10 used combined markers such as `[Page 5, 8]`, which fail the format check and were not covered by the citation check. Both remaining problems were addressed afterwards: the agent now offers rather than gives general explanations, cites one page per marker, and combined markers are split so that every cited page is checked.
+
+**Judge disagreements.** DeepEval scored four answers below 0.80 that the rubric review scored 5. A manual check against the lecture found that the judge was wrong for three of them: H05 (page 14 states that `harvest4.wld` has more than one carrot on one place), H02 (page 8 lists the empty world, `harvest1.wld` and `harvest3.wld`) and H09 (the judge misread the answer). N14 contains a small overstatement: it says `randint()` generates "a world of random size", while page 16 only says it generates random numbers. The DeepEval mean is reported as computed.
 
 ## 8. Known evaluation limitations
 

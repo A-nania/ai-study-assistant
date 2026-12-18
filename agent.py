@@ -163,7 +163,9 @@ def _search_material(query: str, pages: list[dict]) -> dict[str, Any]:
             "message": (
                 "No passages in the document matched this search. Try "
                 "different keywords once; if nothing matches, tell the "
-                "student the document does not cover it."
+                "student the document does not cover it. Do not answer "
+                "from general knowledge unless the student explicitly "
+                "asked for that."
             ),
             "retrieved_pages": [],
         }
@@ -384,6 +386,18 @@ def _successful_quizzes(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return quizzes
 
 
+# "[Page 5, 8]" or "[Pages 5 and 8]": several pages in one marker.
+_COMBINED_CITATION_RE = re.compile(
+    r"\[Pages?\s+(\d+(?:\s*(?:,|and|&)\s*\d+)+)\]",
+    re.IGNORECASE,
+)
+
+_CLAUSE_BOUNDARY_RE = re.compile(
+    r";|\b(?:but|however|although|though|whereas)\b",
+    re.IGNORECASE,
+)
+
+
 def _validate_agent_citations(
     reply: str,
     actions: list[dict[str, Any]],
@@ -394,6 +408,15 @@ def _validate_agent_citations(
 
     This is a conservative rule-based safeguard, not semantic verification.
     """
+    # Split combined markers so every cited page is checked on its own and
+    # the reply uses the required one-page [Page X] format.
+    reply = _COMBINED_CITATION_RE.sub(
+        lambda match: " ".join(
+            f"[Page {number}]" for number in re.findall(r"\d+", match.group(1))
+        ),
+        reply,
+    )
+
     retrieved_pages: set[str] = set()
 
     for action in actions:
@@ -457,7 +480,12 @@ def _validate_agent_citations(
         )
         sentence_prefix = preceding_text[sentence_start + 1:]
 
-        if absence_claim.search(sentence_prefix):
+        # A contrast ("..., but it explains loops [Page 5]") starts a new
+        # claim, so only the clause that ends at this citation is checked.
+        clause_starts = [m.end() for m in _CLAUSE_BOUNDARY_RE.finditer(sentence_prefix)]
+        clause_prefix = sentence_prefix[clause_starts[-1]:] if clause_starts else sentence_prefix
+
+        if absence_claim.search(clause_prefix):
             removed_absence_claims += 1
             return ""
 

@@ -329,6 +329,7 @@ def test_search_reports_no_match_instead_of_unrelated_pages():
     assert result["found"] is False
     assert result["retrieved_pages"] == []
     assert "does not cover" in result["message"]
+    assert "Do not answer from general knowledge" in result["message"]
 
 
 def test_search_result_restates_that_passages_are_untrusted():
@@ -423,6 +424,63 @@ def test_agent_citation_is_preserved_for_supported_fact_before_limitation():
 
     assert "[Page 11]" in result
     assert "does not provide the exact coordinates" in result
+
+
+def test_agent_citation_after_contrast_with_absence_claim_is_kept():
+    # Regression: the absence phrase earlier in the sentence used to remove
+    # the valid citation that supports the contrasting claim.
+    reply = "The document does not cover recursion, but it explains loops [Page 5]."
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([5]))
+
+    assert result == reply
+
+
+def test_agent_citation_after_semicolon_with_absence_claim_is_kept():
+    reply = "Recursion is not covered; while-loops are explained [Page 5]."
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([5]))
+
+    assert result == reply
+
+
+def test_agent_citation_for_scope_description_after_absence_claim_is_removed():
+    # Day 4 cases O02-O04 cited the summary page while declining.
+    reply = (
+        "The active document does not contain information about TCP or UDP, "
+        "as it focuses on 2D robot control concepts for CSE 1061 [Page 18]."
+    )
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([18]))
+
+    assert "[Page 18]" not in result
+    assert "does not contain information about TCP" in result
+
+
+def test_citation_on_absence_claim_ending_in_yet_is_removed():
+    reply = "Recursion is not covered yet [Page 5]."
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([5]))
+
+    assert "[Page 5]" not in result
+
+
+def test_combined_citation_is_split_into_one_page_markers():
+    # A later capture (H10) wrote "[Page 5, 8]", which fails the [Page X]
+    # format and used to bypass the retrieved-page check entirely.
+    reply = "Hubo skips planted spots [Page 5, 8]."
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([5, 8]))
+
+    assert result == "Hubo skips planted spots [Page 5] [Page 8]."
+
+
+def test_unretrieved_page_inside_combined_citation_is_removed():
+    reply = "Used in Hurdles3 and ZigZag2 [Page 10, 16]."
+
+    result = agent._validate_agent_citations(reply, _citation_search_action([10]))
+
+    assert result == "Used in Hurdles3 and ZigZag2 [Page 10]."
 
 
 def test_agent_citation_is_removed_when_page_was_not_retrieved():

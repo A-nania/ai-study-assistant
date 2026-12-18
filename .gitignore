@@ -1,4 +1,3 @@
-@'
 # Environment variables and secrets
 .env
 .env.*
@@ -26,4 +25,3 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
-'@ | Set-Content .gitignore

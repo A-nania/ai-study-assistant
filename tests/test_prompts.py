@@ -101,3 +101,15 @@ def test_agent_does_not_cite_pages_when_declining():
         "evidence for a claim"
         in rule
     )
+
+
+def test_agent_offers_rather_than_gives_general_knowledge_for_uncovered_questions():
+    # Live check on 18 Dec 2026: asked about TCP/UDP with a lecture that does
+    # not cover it, the agent declined and then answered from general knowledge.
+    rule = " ".join(prompts.AGENT_SYSTEM_INSTRUCTION.split())
+    assert '"What is the difference between X and Y?" is not such a request' in rule
+    assert "Do not give that general explanation in the same reply" in rule
+
+
+def test_agent_cites_one_page_per_marker():
+    assert "never [Page 5, 8]" in prompts.AGENT_SYSTEM_INSTRUCTION

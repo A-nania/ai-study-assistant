@@ -128,8 +128,9 @@ The current implementation uses up to two concurrent workers for chunk preparati
 
 ### 4.3 Grounding checks
 
-- Source page numbers are checked against the extracted document pages.
+- Source page numbers are checked against the extracted document pages. In summaries, notes comparisons and Teach-Back grading, an entry that cites a page the document does not have is removed and logged instead of failing the whole result (slides often print their own numbers, which can differ from the page order); the result fails only if nothing valid is left. Quizzes and flashcards must keep their exact question and card counts, so a wrong page there still fails the request.
 - Summary quotations are optional and are omitted if they cannot be verified against the cited page.
+- In Agent Mode, a rule-based check after each answer removes `[Page X]` citations to pages that no search returned, and citations attached to a statement that information is absent. Combined markers such as `[Page 5, 8]` are split first, so every cited page is checked. It works clause by clause, so in "it does not cover X, but it explains Y [Page 5]" the citation for Y is kept. This is a safeguard, not semantic verification: it cannot confirm that a retrieved page supports the claim.
 - Other structured features are validated against their Pydantic schemas and source-reference checks where implemented.
 
 These checks improve traceability but do not replace human review of generated content.
@@ -212,7 +213,7 @@ The Summary & Audio feature can build a short spoken script from an already vali
 
 ## 8. Error handling and reliability
 
-- Temporary Gemini failures are retried with bounded delays.
+- Temporary Gemini failures are retried with bounded delays. If a usage limit (HTTP 429) persists through every retry, the user is told the usage limit was reached rather than that Gemini is unavailable.
 - Structured responses are parsed and validated; malformed output gets a corrective retry.
 - Feature code generally preserves earlier successful results when a new generation attempt fails.
 - User-facing errors are sanitized through the application error helpers.

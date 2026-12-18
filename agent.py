@@ -45,8 +45,6 @@ _ANSWER_LIKE_WORDS = frozenset({
 })
 
 
-
-
 def _generate_with_retry(client, **kwargs):
     """Call Gemini and retry temporary API failures."""
     for attempt in range(MAX_API_ATTEMPTS):
@@ -385,6 +383,107 @@ def _successful_quizzes(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     return quizzes
 
+
+def _validate_agent_citations(
+    reply: str,
+    actions: list[dict[str, Any]],
+) -> str:
+    """
+    Keep citations only when their pages were retrieved and the cited
+    sentence does not use that citation to support an explicit absence claim.
+
+    This is a conservative rule-based safeguard, not semantic verification.
+    """
+    retrieved_pages: set[str] = set()
+
+    for action in actions:
+        if action.get("tool") != "Search Material":
+            continue
+
+        tool_result = action.get("result", {})
+        if not isinstance(tool_result, dict) or "error" in tool_result:
+            continue
+
+        result = tool_result.get("result", {})
+        if not isinstance(result, dict) or result.get("found") is not True:
+            continue
+
+        pages = result.get("retrieved_pages", [])
+        if not isinstance(pages, list):
+            continue
+
+        for page in pages:
+            if isinstance(page, bool):
+                continue
+
+            if isinstance(page, int) and page > 0:
+                retrieved_pages.add(str(page))
+            elif isinstance(page, str) and page.strip().isdigit():
+                page_number = int(page.strip())
+                if page_number > 0:
+                    retrieved_pages.add(str(page_number))
+
+    absence_claim = re.compile(
+        r"\b(?:"
+        r"does not contain|do not contain|doesn't contain|don't contain|"
+        r"does not cover|do not cover|doesn't cover|don't cover|"
+        r"does not discuss|do not discuss|doesn't discuss|"
+        r"not discussed|not covered|not specified|not mentioned|"
+        r"no information|information is absent|information is missing|"
+        r"could not find|cannot find|can't find|"
+        r"is absent|are absent|is missing|are missing"
+        r")\b",
+        flags=re.IGNORECASE,
+    )
+
+    removed_unretrieved = 0
+    removed_absence_claims = 0
+
+    def keep_or_remove(match: re.Match) -> str:
+        nonlocal removed_unretrieved, removed_absence_claims
+
+        page = match.group(1)
+        if page not in retrieved_pages:
+            removed_unretrieved += 1
+            return ""
+
+        # Inspect the current sentence before this citation.
+        preceding_text = reply[:match.start()]
+        sentence_start = max(
+            preceding_text.rfind("."),
+            preceding_text.rfind("?"),
+            preceding_text.rfind("!"),
+            preceding_text.rfind("\n"),
+        )
+        sentence_prefix = preceding_text[sentence_start + 1:]
+
+        if absence_claim.search(sentence_prefix):
+            removed_absence_claims += 1
+            return ""
+
+        return match.group(0)
+
+    validated_reply = re.sub(
+        r"\s*\[Page\s+(\d+)\]",
+        keep_or_remove,
+        reply,
+        flags=re.IGNORECASE,
+    )
+
+    if removed_unretrieved:
+        logger.warning(
+            "Removed %s citation(s) without matching successful "
+            "document-search evidence.",
+            removed_unretrieved,
+        )
+
+    if removed_absence_claims:
+        logger.warning(
+            "Removed %s citation(s) attached to explicit absence claims.",
+            removed_absence_claims,
+        )
+
+    return validated_reply
 
 def _ensure_quiz_in_reply(
     reply: str,
@@ -779,6 +878,8 @@ def run_agent(
                 )
 
             reply = _ensure_quiz_in_reply(reply, actions)
+            reply = _validate_agent_citations(reply, actions)
+
             generated_quizzes = _successful_quizzes(actions)
 
             if generated_quizzes:
@@ -861,6 +962,7 @@ def run_agent(
         "Here is the information I was able to retrieve."
     )
     fallback = _ensure_quiz_in_reply(fallback, actions)
+    fallback = _validate_agent_citations(fallback, actions)
 
     generated_quizzes = _successful_quizzes(actions)
     if generated_quizzes:

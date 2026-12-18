@@ -240,7 +240,6 @@ def _is_daily_quota_error(exc: BaseException) -> bool:
 
 def _is_retryable_service_error(exc: BaseException) -> bool:
     """Recognize transient Gemini/API capacity and server errors."""
-    # A daily quota limit will not be fixed by retrying.
     if _is_daily_quota_error(exc):
         return False
 
@@ -252,8 +251,6 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
         if status in {429, 500, 502, 503, 504}:
             return True
 
-        # Gemini requests can also fail transiently at the HTTP transport
-        # layer without an HTTP status code (for example, a dropped socket).
         transient_transport_errors = {
             "RemoteProtocolError",
             "ConnectError",
@@ -295,23 +292,44 @@ def _get_deepeval_state(result_data: dict[str, Any]) -> dict[str, Any]:
     return previous if isinstance(previous, dict) else {}
 
 
-def _validated_judge_score(raw_score: Any, question_id: str) -> float:
-    """Reject invalid judge output before it can enter saved evaluation metrics."""
+def _parse_valid_judge_score(raw_score: Any) -> float | None:
+    """Parse a valid faithfulness score, returning None for invalid values."""
     if isinstance(raw_score, bool):
-        raise SystemExit(
-            f"{question_id}: DeepEval returned an invalid faithfulness score."
-        )
+        return None
+
     try:
         score = float(raw_score)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        return None
+
+    return score
+
+
+def _validated_judge_score(raw_score: Any, question_id: str) -> float:
+    """Reject invalid judge output before it can enter saved evaluation metrics."""
+    score = _parse_valid_judge_score(raw_score)
+    if score is None:
+        try:
+            numeric_score = (
+                not isinstance(raw_score, bool)
+                and float(raw_score)
+            )
+        except (TypeError, ValueError, OverflowError):
+            numeric_score = False
+
+        if numeric_score:
+            raise SystemExit(
+                f"{question_id}: DeepEval returned a faithfulness score "
+                "outside the valid range [0, 1]."
+            )
+
         raise SystemExit(
             f"{question_id}: DeepEval returned an invalid faithfulness score."
-        ) from exc
-    if not math.isfinite(score) or not 0 <= score <= 1:
-        raise SystemExit(
-            f"{question_id}: DeepEval returned a faithfulness score "
-            "outside the valid range [0, 1]."
         )
+
     return score
 
 
@@ -325,9 +343,11 @@ def _filter_resumable_results(
 
     evaluated = []
     seen_ids: set[str] = set()
+
     for item in previous_results:
         if not isinstance(item, dict):
             continue
+
         question_id = item.get("question_id")
         if (
             not isinstance(question_id, str)
@@ -335,17 +355,14 @@ def _filter_resumable_results(
             or question_id in seen_ids
         ):
             continue
-        raw_score = item.get("score")
-        if isinstance(raw_score, bool):
+
+        score = _parse_valid_judge_score(item.get("score"))
+        if score is None:
             continue
-        try:
-            score = float(raw_score)
-        except (TypeError, ValueError):
-            continue
-        if not math.isfinite(score) or not 0 <= score <= 1:
-            continue
+
         evaluated.append({**item, "score": score})
         seen_ids.add(question_id)
+
     return evaluated
 
 
@@ -381,12 +398,13 @@ def evaluate_faithfulness(
     )
 
     previous = _get_deepeval_state(result_data)
+    in_scope_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+
     if previous.get("judge_model") == judge_model:
-        in_scope_ids = {
-            question["id"]
-            for question in questions
-            if question["category"] != "out_of_scope"
-        }
         evaluated = _filter_resumable_results(
             previous.get("results", []), in_scope_ids
         )
@@ -401,16 +419,8 @@ def evaluate_faithfulness(
                 record.pop(key, None)
 
     completed_ids = {item["question_id"] for item in evaluated}
-    scores: list[float] = []
-    for item in evaluated:
-        try:
-            scores.append(float(item["score"]))
-        except (KeyError, TypeError, ValueError):
-            pass
+    total = len(in_scope_ids)
 
-    total = sum(
-        question["category"] != "out_of_scope" for question in questions
-    )
     print(
         f"Resuming: {len(completed_ids)}/{total} in-scope questions already "
         f"evaluated with {judge_model}."
@@ -438,8 +448,6 @@ def evaluate_faithfulness(
             retrieval_context=record["retrieval_context"],
         )
 
-        # DeepEval already retries internally. This outer retry is deliberately
-        # small and only handles transient API capacity/server failures.
         for attempt in range(2):
             try:
                 metric.measure(test_case)
@@ -485,7 +493,6 @@ def evaluate_faithfulness(
 
         score = _validated_judge_score(metric.score, question["id"])
         passed = bool(metric.is_successful())
-        scores.append(score)
         record["faithfulness_score"] = round(score, 4)
         record["faithfulness_reason"] = metric.reason
         record["faithfulness_pass"] = passed
@@ -502,9 +509,11 @@ def evaluate_faithfulness(
             f"({len(evaluated)}/{total} saved)"
         )
 
+    valid_evaluated = _filter_resumable_results(evaluated, in_scope_ids)
+    scores = [item["score"] for item in valid_evaluated]
     mean = sum(scores) / len(scores) if scores else None
-    return mean, evaluated
 
+    return mean, valid_evaluated
 
 
 def _human_review_metrics(
@@ -513,8 +522,6 @@ def _human_review_metrics(
     records: list[dict],
 ) -> dict[str, Any]:
     """Calculate human-review completion using only applicable annotations."""
-    # The evaluation plan requires a human faithfulness score for every
-    # answer, including the five out-of-scope cases.
     reviewed_scores = [
         record["human_faithfulness_score"]
         for record in records
@@ -586,44 +593,26 @@ def _human_review_metrics(
         },
     }
 
+
 def _stored_deepeval_mean(
     questions: list[dict],
     deepeval_data: dict[str, Any],
 ) -> float | None:
-    """Return a judge mean only when every in-scope question has a valid score."""
+    """Return the mean of valid, unique saved in-scope judge scores."""
     expected_ids = {
         question["id"]
         for question in questions
         if question["category"] != "out_of_scope"
     }
+
     results = deepeval_data.get("results", [])
     if not isinstance(results, list):
         raise SystemExit("deepeval.results must be a list.")
 
-    scores_by_id: dict[str, float] = {}
-    for item in results:
-        if not isinstance(item, dict):
-            continue
-        question_id = item.get("question_id")
-        if (
-            not isinstance(question_id, str)
-            or question_id not in expected_ids
-            or question_id in scores_by_id
-        ):
-            continue
-        raw_score = item.get("score")
-        if isinstance(raw_score, bool):
-            continue
-        try:
-            score = float(raw_score)
-        except (TypeError, ValueError):
-            continue
-        if math.isfinite(score) and 0 <= score <= 1:
-            scores_by_id[question_id] = score
+    valid_results = _filter_resumable_results(results, expected_ids)
+    scores = [item["score"] for item in valid_results]
 
-    if set(scores_by_id) != expected_ids:
-        return None
-    return sum(scores_by_id.values()) / len(scores_by_id) if scores_by_id else None
+    return sum(scores) / len(scores) if scores else None
 
 
 def main() -> int:
@@ -645,8 +634,9 @@ def main() -> int:
         action="store_true",
         help=(
             "Calculate and save deterministic metrics from captured and "
-            "reviewed data without calling Gemini. DeepEval mean is reported "
-            "only when all 25 in-scope judge scores already exist."
+            "reviewed data without calling Gemini. Partial DeepEval mean is "
+            "reported while the status remains pending until all 25 "
+            "in-scope judge scores exist."
         ),
     )
     args = parser.parse_args()
@@ -697,8 +687,11 @@ def main() -> int:
         effective_judge_model = args.judge_model
 
     in_scope = [
-        q for q in questions if q["category"] != "out_of_scope"
+        question for question in questions
+        if question["category"] != "out_of_scope"
     ]
+    in_scope_ids = {question["id"] for question in in_scope}
+
     retrieval_hits = 0
     relevant_total = 0
     for question in in_scope:
@@ -761,7 +754,18 @@ def main() -> int:
     )
     result_data["human_review_progress"] = human_metrics["progress"]
 
-    deepeval_complete = mean is not None
+    # Use the same filtering function as the mean and resume logic.
+    # This keeps progress and completion consistent with the reported score.
+    valid_judge_results = _filter_resumable_results(
+        judge_results,
+        in_scope_ids,
+    )
+    deepeval_scored_count = len(valid_judge_results)
+    deepeval_total = len(in_scope)
+    deepeval_complete = (
+        deepeval_scored_count == deepeval_total and mean is not None
+    )
+
     if human_review_complete and deepeval_complete:
         result_data["run_status"] = "completed"
     elif human_review_complete:
@@ -806,12 +810,14 @@ def main() -> int:
             if abstention_checks and abstention_review_complete else None
         ),
     }
+
     if not args.report_only:
         result_data["deepeval"] = {
             "metric": "FaithfulnessMetric",
             "judge_model": effective_judge_model,
-            "results": judge_results,
+            "results": valid_judge_results,
         }
+
     result_data["notes"] = (
         "Retrieval and citation fields are calculated from captured outputs. "
         "Citation supports_claim, human_faithfulness_score, "
@@ -821,6 +827,7 @@ def main() -> int:
         "DeepEval faithfulness is an LLM-judge estimate, not ground truth. "
         "Review reasons and manually inspect failures."
     )
+
     args.results.write_text(
         json.dumps(result_data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -841,6 +848,17 @@ def main() -> int:
         f"DeepEval faithfulness mean: {mean:.3f}"
         if mean is not None
         else "DeepEval faithfulness mean: n/a"
+    )
+    print(
+        f"DeepEval progress: {deepeval_scored_count}/{deepeval_total} "
+        f"({deepeval_scored_count / deepeval_total:.1%})"
+        if deepeval_total
+        else "DeepEval progress: n/a"
+    )
+    print(
+        "DeepEval status: complete"
+        if deepeval_complete
+        else "DeepEval status: pending"
     )
     print(
         f"Human faithfulness mean: {human_faithfulness_mean:.2f}/5"
@@ -872,11 +890,6 @@ def main() -> int:
         f"Human review status: {result_data['human_review_status']} "
         f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} faithfulness scores)"
     )
-    if args.report_only and mean is None:
-        print(
-            "DeepEval status: pending (report-only mode does not call Gemini; "
-            "all 25 in-scope judge scores are not present)"
-        )
     print(f"Updated {args.results}")
     return 0
 

@@ -378,3 +378,78 @@ def test_agent_turn_returns_a_trace_with_tool_arguments(monkeypatch):
         "num_questions": 1,
         "difficulty": "Easy",
     }
+
+
+
+def _citation_search_action(pages):
+    return [
+        {
+            "tool": "Search Material",
+            "result": {
+                "result": {
+                    "found": True,
+                    "retrieved_pages": pages,
+                }
+            },
+        }
+    ]
+
+
+def test_agent_citation_is_removed_from_absence_claim():
+    reply = (
+        "The document does not contain information about Python decorators "
+        "or the @property decorator [Page 18]."
+    )
+
+    result = agent._validate_agent_citations(
+        reply,
+        _citation_search_action([18]),
+    )
+
+    assert "[Page 18]" not in result
+    assert "does not contain information" in result
+
+
+def test_agent_citation_is_preserved_for_supported_fact_before_limitation():
+    reply = (
+        "The document lists hurdles2.wld as a race-course world file "
+        "[Page 11]. It does not provide the exact coordinates of every wall."
+    )
+
+    result = agent._validate_agent_citations(
+        reply,
+        _citation_search_action([11]),
+    )
+
+    assert "[Page 11]" in result
+    assert "does not provide the exact coordinates" in result
+
+
+def test_agent_citation_is_removed_when_page_was_not_retrieved():
+    reply = "The document describes the topic [Page 18]."
+
+    result = agent._validate_agent_citations(
+        reply,
+        _citation_search_action([11]),
+    )
+
+    assert "[Page 18]" not in result
+
+
+def test_agent_citation_validator_preserves_supported_claim():
+    reply = "Java variables store values [Page 1]."
+
+    result = agent._validate_agent_citations(
+        reply,
+        _citation_search_action([1]),
+    )
+
+    assert result == reply
+
+
+def test_agent_prompt_separates_supported_facts_from_absence_claims():
+    instruction = " ".join(agent.AGENT_SYSTEM_INSTRUCTION.split())
+
+    assert "Never use a retrieved page as evidence that information is absent" in instruction
+    assert "could not find the information in the retrieved material" in instruction
+    assert "separate sentences" in instruction

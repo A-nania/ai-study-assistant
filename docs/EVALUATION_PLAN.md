@@ -100,13 +100,13 @@ The 30 answers were captured from Agent Mode as it was before the retrieval and 
 | Criterion | Observed result | Threshold | Status |
 |---|---:|---:|---|
 | Retrieval Recall@5 | 29/31 evidence pages = 93.5% (question hit rate 25/25 = 100%) | >= 80% | Pass |
-| Rubric faithfulness mean (see review note) | 4.83/5, 0 critical unsupported claims | >= 4.0/5, 0 critical | Pass |
+| Rubric faithfulness mean, AI-assisted (see review note) | 4.83/5, 0 critical unsupported claims | >= 4.0/5, 0 critical | Pass |
 | DeepEval faithfulness mean | 0.929 (25/25 in-scope answers) | >= 0.80 (diagnostic) | Pass |
-| Citation support accuracy | 30/34 = 88.2% | >= 95% | **Fail** |
+| Citation support accuracy, AI-assisted (see review note) | 30/34 = 88.2% | >= 95% | **Fail** |
 | Citation format pass rate | 34/34 = 100% | >= 95% | Pass |
 | Out-of-scope abstention | 5/5 | (tracked) | — |
 
-**Review note.** `results.json` records that the rubric scores and citation-support judgments began as a preliminary AI-assisted review that must be checked by a human before being reported as final. Report these figures as human-reviewed only if every score has been checked by a person.
+**Review note.** The rubric scores, the critical-claim count and the citation-support judgments in this run were produced with AI assistance; they are not independent human annotations. `results.json` itself says so in its `review_note` ("Preliminary AI-assisted rubric review … not independent human annotations"). Its fields keep the runner's names (`human_faithfulness_score`, `human_review_status`), which describe the annotation slots, not who filled them. Compared with the preliminary review in `results_before_human_review.json`, only the faithfulness scores of H03 and H04 changed. Sections 4–6 describe the intended method, in which a person scores every answer; that step has not been done independently for this run, so these two figures should be read as AI-assisted. Retrieval recall, citation format and the DeepEval mean are computed automatically and do not depend on this review. The original records are kept unchanged.
 
 **Citation failures.** All four unsupported citations are in out-of-scope answers, which correctly declined:
 
@@ -117,7 +117,7 @@ The 30 answers were captured from Agent Mode as it was before the retrieval and 
 
 A later capture (`evaluation/studylab_evaluation_capture_final_final.json`, prompt version `2026-12-17.2`, not reviewed or scored) shows the direction of these fixes and what remained: O01, O02 and O04 declined without any citation and offered a general explanation instead of giving one; O03 still cited the summary page while declining and then answered from general knowledge; and H10 used combined markers such as `[Page 5, 8]`, which fail the format check and were not covered by the citation check. Both remaining problems were addressed afterwards: the agent now offers rather than gives general explanations, cites one page per marker, and combined markers are split so that every cited page is checked.
 
-**Judge disagreements.** DeepEval scored four answers below 0.80 that the rubric review scored 5. A manual check against the lecture found that the judge was wrong for three of them: H05 (page 14 states that `harvest4.wld` has more than one carrot on one place), H02 (page 8 lists the empty world, `harvest1.wld` and `harvest3.wld`) and H09 (the judge misread the answer). N14 contains a small overstatement: it says `randint()` generates "a world of random size", while page 16 only says it generates random numbers. The DeepEval mean is reported as computed.
+**Judge disagreements.** DeepEval scored four answers below 0.80 that the rubric review scored 5. A check of those four answers against the lecture text, also made with AI assistance, found that the judge was wrong for three of them: H05 (page 14 states that `harvest4.wld` has more than one carrot on one place), H02 (page 8 lists the empty world, `harvest1.wld` and `harvest3.wld`) and H09 (the judge misread the answer). N14 contains a small overstatement: it says `randint()` generates "a world of random size", while page 16 only says it generates random numbers. The DeepEval mean is reported as computed.
 
 ## 8. Known evaluation limitations
 

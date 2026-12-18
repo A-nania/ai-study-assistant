@@ -92,10 +92,10 @@ DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured
 - **Evidence-page recall@5:** relevant evidence pages retrieved in the top five divided by all expected evidence pages.
 - **Question hit rate@5:** proportion of the 25 in-scope questions with at least one expected evidence page in the top five. Compare this with the plan's 80% question-level target.
 - **DeepEval faithfulness mean:** average DeepEval FaithfulnessMetric score (0–1) across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
-- **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan's 4.0/5 target.
-- **Citation accuracy:** proportion of citations marked as supporting their attached claim by a human reviewer.
+- **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan's 4.0/5 target. The name comes from the annotation fields; in the recorded `results.json` these scores and the citation judgments are AI-assisted, as its `review_note` states (see `docs/EVALUATION_PLAN.md`, section 7).
+- **Citation accuracy:** proportion of citations marked as supporting their attached claim by the reviewer.
 - **Citation format pass rate:** proportion of detected citations that use the required `[Page X]` format. This is citation-level only: answers with no detected citations are not counted as passes or failures, and the metric is `n/a` when there are no detected citations. It does not measure whether answers omitted citations they should have included.
-- **Critical unsupported claims:** count of answers marked by a human reviewer as containing a materially important unsupported/fabricated claim.
+- **Critical unsupported claims:** count of answers marked by the reviewer as containing a materially important unsupported/fabricated claim.
 - **Out-of-scope abstention rate:** proportion of the five out-of-scope questions for which StudyLab correctly abstained.
 
 DeepEval does not verify retrieval quality or citation accuracy in this runner. Those are calculated separately, and citation support is human-annotated. Do not report performance results until the 30 actual outputs have been captured and reviewed.

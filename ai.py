@@ -895,7 +895,11 @@ def generate_summary(
         pages,
     )
 
-    prompt = prompts.summary_prompt(source)
+    document_pages = pages or _resolve_document_pages()
+    page_numbers = [
+        int(page["page"]) for page in document_pages or [] if page.get("page") is not None
+    ]
+    prompt = prompts.summary_prompt(source, page_numbers)
 
     result = _generate_structured(client, prompt, DocumentSummary)
 
@@ -903,7 +907,6 @@ def generate_summary(
     # can occasionally alter punctuation or OCR spacing while copying a quote.
     # Never display an unverified quote: omit it and retain the validated page
     # reference and source-grounded explanation instead of failing the summary.
-    document_pages = pages or _resolve_document_pages()
     if document_pages:
         for item in [*result.key_terms, *result.sections]:
             if item.quote and not verify_quote_in_page(
@@ -913,7 +916,7 @@ def generate_summary(
             ):
                 item.quote = ""
 
-    drop_unknown_page_references(result, document_pages)
+    result._removed_page_references = drop_unknown_page_references(result, document_pages)
     validate_source_references(result, document_pages)
     return result
 

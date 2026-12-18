@@ -139,10 +139,10 @@ GitHub Actions runs a Ruff lint job, dependency consistency checks, compilation,
 StudyLab's Agent Mode is evaluated on 30 questions about one lecture (15 normal, 10 hard and 5 out-of-scope), following the Day 4 evaluation plan:
 
 - **Retrieval:** does search find the right pages in the top five (Recall@5)?
-- **Faithfulness:** a person scores each answer 1–5 with a fixed rubric; DeepEval's `FaithfulnessMetric` gives a second, automated opinion.
+- **Faithfulness:** each answer is scored 1–5 with a fixed rubric; DeepEval's `FaithfulnessMetric` gives a second, automated opinion.
 - **Citations:** does each `[Page X]` citation support its claim, and is it in the required format?
 
-Each answer is captured from the running app, reviewed by a person, and then scored. The criteria, pass limits, rubric, results and known limitations are in [`docs/EVALUATION_PLAN.md`](docs/EVALUATION_PLAN.md); the dataset, captured answers and runner are in [`evaluation/`](evaluation/README.md).
+Each answer is captured from the running app, reviewed against the rubric, and then scored. In the recorded run, the rubric scores and citation-support judgments were AI-assisted rather than independently human-verified; [`docs/EVALUATION_PLAN.md`](docs/EVALUATION_PLAN.md#7-results) labels them accordingly. The criteria, pass limits, rubric, results and known limitations are in [`docs/EVALUATION_PLAN.md`](docs/EVALUATION_PLAN.md); the dataset, captured answers and runner are in [`evaluation/`](evaluation/README.md).
 
 ## Project structure
 

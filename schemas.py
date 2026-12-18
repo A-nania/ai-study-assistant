@@ -7,7 +7,7 @@ Gemini response_schema objects, avoiding SDK schema-conversion incompatibilities
 
 from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 
 class KeyTerm(BaseModel):
@@ -35,6 +35,9 @@ class DocumentSummary(BaseModel):
     tldr: str = Field(description="A crisp 3-sentence overview of the document.")
     key_terms: list[KeyTerm]
     sections: list[SectionTakeaway]
+    # How many generated entries were removed for citing pages the document
+    # does not have. Not part of the JSON Gemini returns.
+    _removed_page_references: int = PrivateAttr(default=0)
 
 
 class ConceptNode(BaseModel):

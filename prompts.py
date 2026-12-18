@@ -16,7 +16,7 @@ of the rules, because models attend most to the start and end of a prompt.
 
 from __future__ import annotations
 
-PROMPT_VERSION = "2026-12-18.2"
+PROMPT_VERSION = "2026-12-18.3"
 
 
 # ---------------------------------------------------------
@@ -160,8 +160,26 @@ Rules:
 # Study features
 # ---------------------------------------------------------
 
-def summary_prompt(source: str) -> str:
+def describe_page_numbers(page_numbers: list[int]) -> str:
+    """State which page numbers exist, e.g. "1 to 18" or "1, 2, 4"."""
+    numbers = sorted(set(page_numbers))
+    if not numbers:
+        return ""
+    if numbers == list(range(numbers[0], numbers[-1] + 1)):
+        if len(numbers) == 1:
+            return f"page {numbers[0]} only"
+        return f"pages {numbers[0]} to {numbers[-1]}"
+    return "pages " + ", ".join(str(number) for number in numbers)
+
+
+def summary_prompt(source: str, page_numbers: list[int] | None = None) -> str:
     """Structured, page-cited study guide."""
+    page_rule = ""
+    if page_numbers:
+        page_rule = (
+            f"- The source has {describe_page_numbers(page_numbers)}. Every "
+            "source_page must be one of these numbers.\n"
+        )
     return f"""
 You are an expert academic study assistant.
 
@@ -171,9 +189,15 @@ Requirements:
 - Ground every claim strictly in the source.
 - Include the document title.
 - Write a clear three-sentence overview.
+- Cover every main topic of the source: a key term for each important
+  concept and a section for each major topic or task. Do not add terms or
+  sections the source does not support.
 - Extract important terms and definitions.
 - Include section titles and useful takeaways.
 - Attach the exact integer source_page for every key term and section.
+{page_rule}- Take page numbers only from the [Page N] markers. Numbers printed inside
+  the text, such as slide numbers or references like "page 7" to another
+  book, are not page numbers of this source.
 - Include a short verbatim quotation only when you can copy it exactly from
   the cited page. If an exact quotation is not available, return an empty
   string for the quote field.

@@ -642,6 +642,66 @@ def test_summary_entry_citing_a_printed_slide_number_is_dropped_not_fatal(monkey
     summary = ai.generate_summary("source", pages=pages)
 
     assert [term.source_page for term in summary.key_terms] == [5]
+    assert summary._removed_page_references == 1
+
+
+@pytest.mark.parametrize(
+    ("page_numbers", "expected"),
+    [
+        ([1, 2, 3], "The source has pages 1 to 3."),
+        (list(range(1, 19)), "The source has pages 1 to 18."),
+        (list(range(1, 41)), "The source has pages 1 to 40."),
+        ([1, 2, 4, 7], "The source has pages 1, 2, 4, 7."),
+        ([1], "The source has page 1 only."),
+    ],
+)
+def test_summary_prompt_states_the_real_page_range(monkeypatch, page_numbers, expected):
+    pages = [{"page": n, "text": f"Text {n}."} for n in page_numbers]
+    captured = {}
+
+    def fake_generate(client, prompt, schema):
+        captured["prompt"] = prompt
+        return _summary_with_pages(page_numbers[0])
+
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_prepare_long_context", lambda *args, **kwargs: "source")
+    monkeypatch.setattr(ai, "_generate_structured", fake_generate)
+
+    summary = ai.generate_summary("source", pages=pages)
+
+    assert expected in captured["prompt"]
+    assert "Every source_page must be one of these numbers." in captured["prompt"]
+    assert summary._removed_page_references == 0
+
+
+@pytest.mark.parametrize(
+    ("page_numbers", "cited", "kept"),
+    [
+        ([1, 2, 3], [1, 4, 19], [1]),
+        ([1, 2, 4], [3, 4], [4]),
+        (list(range(1, 41)), [40, 41, 12], [40, 12]),
+    ],
+)
+def test_summary_drops_pages_outside_each_document(monkeypatch, page_numbers, cited, kept):
+    pages = [{"page": n, "text": f"Text {n}."} for n in page_numbers]
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_prepare_long_context", lambda *args, **kwargs: "source")
+    monkeypatch.setattr(ai, "_generate_structured", lambda *args, **kwargs: _summary_with_pages(*cited))
+
+    summary = ai.generate_summary("source", pages=pages)
+
+    assert [term.source_page for term in summary.key_terms] == kept
+    assert summary._removed_page_references == len(cited) - len(kept)
+
+
+def test_summary_fails_when_every_citation_is_outside_the_document(monkeypatch):
+    pages = [{"page": n, "text": f"Text {n}."} for n in (1, 2, 3)]
+    monkeypatch.setattr(ai, "get_client", lambda: object())
+    monkeypatch.setattr(ai, "_prepare_long_context", lambda *args, **kwargs: "source")
+    monkeypatch.setattr(ai, "_generate_structured", lambda *args, **kwargs: _summary_with_pages(5, 9))
+
+    with pytest.raises(ai.AIServiceError, match="pages that do not exist"):
+        ai.generate_summary("source", pages=pages)
 
 
 def test_unknown_page_references_fail_when_nothing_valid_remains():

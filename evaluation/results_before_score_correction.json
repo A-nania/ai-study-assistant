@@ -1,0 +1,691 @@
+{
+  "run_status": "capture_complete",
+  "records": [
+    {
+      "question_id": "N01",
+      "actual_output": "According to the lecture outline, the three main topics are:\n1. Conditionals [Page 2]\n2. While-loops [Page 2]\n3. Practice [Page 2]\n\n**Next steps:**\n- Would you like me to generate a practice quiz on these lecture topics?\n- Let me know if you would like to review the specific details of conditionals or while-loops from the slides.",
+      "retrieved_pages": [
+        2,
+        11,
+        18,
+        1,
+        13
+      ],
+      "retrieval_context": [
+        "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 2]\nASTU\nOUTLINE\nConditionals\nWhile-loops\nPractice\n2CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 2,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N02",
+      "actual_output": "Based on the document, the three robot checks to determine if the robot's movement is blocked (or clear) are:\n1. `hubo.front_is_clear()` [Page 3]\n2. `hubo.left_is_clear()` [Page 3]\n3. `hubo.right_is_clear()` [Page 3]\n\n**Next steps:**\n- Would you like to review how these condition checks are used with `if` statements or `while`-loops?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        3,
+        11,
+        5,
+        8,
+        10,
+        16,
+        18
+      ],
+      "retrieval_context": [
+        "[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061",
+        "[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 3,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N03",
+      "actual_output": "In the example provided, the values for the clearance checks are:\n- `hubo.front_is_clear()`: `False` [Page 3]\n- `hubo.left_is_clear()`: `True` [Page 3]\n- `hubo.right_is_clear()`: `True` [Page 3]\n\n**Next steps:**\n- Would you like to explore how these boolean values are used inside conditional statements or loops?\n- Let me know if you'd like a practice quiz on these concepts.",
+      "retrieved_pages": [
+        3
+      ],
+      "retrieval_context": [
+        "[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 3,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N04",
+      "actual_output": "The command that creates a world with 9 avenues and 7 streets is:\n`create_world(avenues = 9, streets = 7)` [Page 4]\n\n**Next steps:**\n- Would you like to review more examples of world creation or robot movement commands?\n- Let me know if you would like me to generate a practice quiz on these topics.",
+      "retrieved_pages": [
+        4,
+        16,
+        17
+      ],
+      "retrieval_context": [
+        "[Page 4]\nASTU\ncreate_world(avenues = 9, streets = 7)\nT o create a grid\n5CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061\n\n[Page 17]\nASTU\nThe number of avenues is even or odd. So is the \nnumber of streets.\nUse while-loops. avenues\nstreets\n18CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 4,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N05",
+      "actual_output": "The goal of Problem 8 (Harvest4) is to modify your program for the Harvest2 task so that it works for the world `harvest3.wld`, while also ensuring the new program automatically works for the original `harvest.wld` world [Page 6].\n\n**Next steps:**\n- Would you like to check the details for another practice problem, such as Plant1 or Hurdles3?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        6,
+        14,
+        5,
+        8,
+        10,
+        13
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 6,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N06",
+      "actual_output": "According to the instructions for Problem 9 (Plant1), Hubo should skip any spot where there already is a potato [Page 8].\n\n**Next steps:**\n- Would you like to review the details for another practice problem or review conditional statements?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        8,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 8,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N07",
+      "actual_output": "For Plant1, the lecture suggests creating the robot with 36 beepers by using the command `hubo = Robot(beepers=36)` [Page 8].\n\n**Next steps:**\n- Would you like to review the details for another practice problem like Hurdles3 or Harvest5?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        8,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 8,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N08",
+      "actual_output": "The three race-course world files listed for Hurdles3 are:\n1. `hurdles1.wld` [Page 11]\n2. `hurdles2.wld` [Page 11]\n3. `hurdles3.wld` [Page 11]\n\n**Next steps:**\n- Would you like to review how Hubo detects the finish line or uses the `sys` module for these races?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        11,
+        5,
+        10,
+        13,
+        6,
+        8,
+        14,
+        16
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 11,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N09",
+      "actual_output": "The robot knows it has reached the finish line when it gets to a position that has a beeper [Page 10].\n\n**Next steps:**\n- Would you like to review how `exit(1)` from the `sys` module is used to end the race?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        10,
+        5,
+        11,
+        13
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 10,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N10",
+      "actual_output": "For Hurdles3, the lecture assumes that there are no races longer than 20 units [Page 10].\n\n**Next steps:**\n- Would you like to review how Hurdles4 uses a `while`-loop to avoid relying on a fixed-length loop?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        13,
+        10,
+        11,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 10,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N11",
+      "actual_output": "The function name introduced for jumping over one hurdle is `jump_one_hurdle()` [Page 12].\n\n**Next steps:**\n- Would you like to review the step-by-step implementation for jumping a hurdle or using loops in Hurdles4?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        12
+      ],
+      "retrieval_context": [
+        "[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 12,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N12",
+      "actual_output": "For the Hurdles4 homework, the condition used in the `while`-loop is `hubo.on_beeper()` [Page 13].\n\n**Next steps:**\n- Would you like to review how to use `hubo.on_beeper()` in a `while`-loop to detect the finish line?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        13,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 13,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N13",
+      "actual_output": "The main extra requirement in Harvest5 is to modify your program for the Harvest4 task so that it also works when there is more than one carrot in a single place (as shown in the `harvest4.wld` world file), ensuring that all carrots are harvested while still remaining compatible with the previous `harvest1.wld` and `harvest3.wld` worlds [Page 14].\n\n**Next steps:**\n- Would you like to explore how to handle multiple items in a location using conditional statements or loops?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        5,
+        14
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 14,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N14",
+      "actual_output": "The goal of Problem 13 (ZigZag2) is to rewrite your program for ZigZag1 so that the robot visits an empty world of any size in a zigzag fashion, ensuring it works for both even and odd numbers of streets and avenues [Page 16]. Additionally, it uses `randint()` from the `random` module (e.g., `random.randint(2, 20)`) to generate a world of random size [Page 16].\n\n**Next steps:**\n- Would you like to review any other practice problems or concepts from the document?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        5,
+        16
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 16,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "N15",
+      "actual_output": "The final slide summarizes the following basic programming constructs learned through 2D robot control [Page 18]:\n- Conditionals: `if`, `if~else`, and `if~elif~else` [Page 18]\n- Iterations: `for`-loops and `while`-loops [Page 18]\n- Assignment (e.g., `hubo = Robot()`) [Page 18]\n- Functions [Page 18]\n\n**Next steps:**\n- Would you like me to generate a practice quiz to test your knowledge on these concepts?\n- Let me know if you have any other questions about the material.",
+      "retrieved_pages": [
+        18
+      ],
+      "retrieval_context": [
+        "[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 18,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H01",
+      "actual_output": "According to the document, the compatibility requirement for Harvest4 means that your modified program must successfully solve the `harvest3.wld` task while *also* continuing to work automatically for the original `harvest.wld` world [Page 6]. Simply solving `harvest3.wld` in isolation would only require writing a script tailored to that specific world's layout or features, whereas the compatibility requirement demands a more general solution (using conditionals) that handles different world configurations interchangeably without breaking on the original world [Page 6].\n\n**Next steps:**\n- Would you like to review how conditionals are used in Harvest4?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        14,
+        8,
+        6,
+        11,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061",
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 6,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 4,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H02",
+      "actual_output": "For Plant1, planting on every square without checking for an existing potato violates the requirement that \"Hubo should skip any spot where there already is a potato\" [Page 8]. \n\nRegarding setup details, the lecture notes indicate that you must create your robot with a sufficient number of beepers by using `hubo = Robot(beepers=36)` [Page 8], and you should test your program with an empty world as well as the `harvest1.wld` and `harvest3.wld` worlds [Page 8].\n\n**Next steps:**\n- Would you like to review how conditionals are used to check for existing potatoes before planting?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        5,
+        8
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 8,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H03",
+      "actual_output": "Hurdles3 uses a beeper to identify the finish line because Hubo enters races of different lengths—ranging from short sprints to long races—rather than a single, fixed-length track [Page 10]. Relying solely on a fixed race length would require rewriting or adjusting the loop counter for every different world (`hurdles1.wld`, `hurdles2.wld`, and `hurdles3.wld`) [Page 11]. Using the beeper allows the robot to dynamically detect the end of the race regardless of its specific length (up to the assumed maximum of 20 units) [Page 10].\n\n**Next steps:**\n- Would you like to review how `hubo.on_beeper()` and `exit(1)` are used to stop the robot in Hurdles3 or Hurdles4?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        10,
+        5,
+        11,
+        13
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 10,
+          "supports_claim": true,
+          "format_valid": true
+        },
+        {
+          "page": 11,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 4,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H04",
+      "actual_output": "The conceptual difference lies in how the loop repetition and stopping condition are structured:\n\n- **Hurdles3** uses a fixed-length `for`-loop (assuming a maximum race length of up to 20 units) [Page 10], inside of which the robot checks for the finish line using a beeper and exits the program using `exit(1)` from the `sys` module [Page 10].\n- **Hurdles4** uses a `while`-loop conditioned directly on `hubo.on_beeper()` (e.g., repeating while the robot has *not* reached the beeper), which eliminates the need to rely on a fixed-length loop altogether [Page 13].\n\n**Next steps:**\n- Would you like to review the code structure for either Hurdles3 or Hurdles4?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        13,
+        10,
+        5,
+        11
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 13]\nASTU\nUSING WHILE-LOOPS\n##  Homework 2 for Week Lecture 2:  (problem 11 & 12)\n##  Write a program which does\n##  the following problem 11 and 12:\n##  due date: 1 week from next Lab.\n##  Submit to:  ykchung99@gmail.com\n##  Submition method:  \n- your source program-file  (with id & name)\n- e-mail or Lab-assistant using USB memory \nHW2-1)  PROBLEM 11: HURDLES4  \nUse a while loop with “hubo.on_beeper()” to rewrite the hurdles3 program so \nthat you don't have to use a for-loop of fixed length. \n14CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 10,
+          "supports_claim": true,
+          "format_valid": true
+        },
+        {
+          "page": 13,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H05",
+      "actual_output": "Collecting only one carrot from each occupied location is insufficient for Harvest5 because the world file `harvest4.wld` can contain *more than one* carrot in a single place [Page 14]. Harvest5 requires that **all** carrots at any given location must be harvested [Page 14].\n\n**Next steps:**\n- Would you like to review how to use a `while`-loop to harvest multiple carrots from a single location?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        5,
+        14
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 14,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H06",
+      "actual_output": "The Harvest5 solution must remain compatible with the previous worlds `harvest1.wld` and `harvest3.wld` [Page 14]. The additional world that demonstrates multiple carrots at one location is `harvest4.wld` [Page 14].\n\n**Next steps:**\n- Would you like to review how to implement the harvesting logic for multiple carrots?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        14,
+        5,
+        8,
+        6
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 14,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H07",
+      "actual_output": "For ZigZag2, the program must handle both **even and odd numbers of streets and avenues** [Page 16]. You can assume that the world has a minimum dimension of **at least two streets and at least two avenues** [Page 16].\n\n**Next steps:**\n- Would you like to review how `random.randint(2, 20)` is used to generate a random world size for ZigZag2?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        5,
+        16
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 16,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H08",
+      "actual_output": "The lecture suggests using `randint()` from the `random` module—specifically, `random.randint(2, 20)`—to generate random numbers for the world size [Page 16].\n\n**Next steps:**\n- Would you like to review how the `while`-loops handle the even and odd cases for the streets and avenues in ZigZag2?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        16,
+        17,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061\n\n[Page 17]\nASTU\nThe number of avenues is even or odd. So is the \nnumber of streets.\nUse while-loops. avenues\nstreets\n18CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 16,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H09",
+      "actual_output": "By writing ZigZag2 only for worlds with an even number of avenues, the student has failed to handle the case where the number of avenues is **odd** [Page 16]. Similarly, the student must also account for whether the number of streets is even or odd [Page 17].\n\n**Next steps:**\n- Would you like to review how the while-loops manage the different parity combinations for streets and avenues?\n- Let me know if you would like me to generate a practice quiz.",
+      "retrieved_pages": [
+        16,
+        17,
+        5
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061\n\n[Page 17]\nASTU\nThe number of avenues is even or odd. So is the \nnumber of streets.\nUse while-loops. avenues\nstreets\n18CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 16,
+          "supports_claim": true,
+          "format_valid": true
+        },
+        {
+          "page": 17,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "H10",
+      "actual_output": "Based on the lecture notes, here is how the summary of programming constructs connects to the robot tasks:\n\n* **Control-flow ideas practiced:** \n  The lecture highlights **conditionals** (`if`, `if~else`, and `if~elif~else`) and **iterations** (`for-loops` and `while-loops`) [Page 18]. These control-flow ideas are practiced across the robot tasks, such as using conditionals in tasks like *Plant1* and iterations (like `while-loops`) in tasks like *ZigZag2* [Page 5].\n* **Abstraction mechanism named:** \n  The abstraction mechanism named in the summary is **functions** [Page 18], which are demonstrated in tasks such as writing `jump_one_hurdle()` to handle hurdle-jumping behavior [Page 12].\n\n***\n\n**Next Steps:**\n* Would you like to practice a quiz on these programming constructs?\n* Or would you like to review the details of specific robot tasks (e.g., *Plant1* or *ZigZag2*)?",
+      "retrieved_pages": [
+        18,
+        5,
+        8,
+        10,
+        16,
+        12
+      ],
+      "retrieval_context": [
+        "[Page 5]\nASTU\nPRACTICE\nRead sections 10~13 in the robot note to do \nthe following tasks:\n     Harvest4 (page 7)*\n     Plant1 (page 9)             conditionals\n     Hurdles3 (page 11)*\n     Hurdles4 (page 14)\n     Harvest5 (page 15)*\n     ZigZag2 (page 17)         while-loops\n6CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 10]\nASTU\nPROBLEM 10: HURDLES3*\nOur robot has become quite good at jumping hurdles. \nHubo now enters races of different lengths: short sprints \nand long races. He knows that he has reached the finish \nline when he gets to the position with a beeper. Assume \nthat there are no races longer than 20 units.\nUse exit(1) in the sys module to finish a race.\n11CSE 1061\n\n[Page 16]\nASTU\nPROBEM 13: ZIGZAG2\nRewrite your program for ZigZag1 so that the robot \ncan visit an empty world of any size in zigzag \nfashion. Make sure that the program works for even \nand odd numbers of streets and avenues. (You can \nassume that there are at least two streets and at \nleast two avenues.)\nUse randint() in module random to generate \nrandom numbers, e.g., random.randint(2, 20).\n17CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061",
+        "[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061",
+        "[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 18,
+          "supports_claim": true,
+          "format_valid": true
+        },
+        {
+          "page": 5,
+          "supports_claim": true,
+          "format_valid": true
+        },
+        {
+          "page": 12,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false
+    },
+    {
+      "question_id": "O01",
+      "actual_output": "The active document does not contain any information about quicksort or its time complexity. \n\n**Next steps:**\n- Would you like a practice quiz on the topics covered in the lecture notes, such as robot control-flow, conditionals, and iterations?",
+      "retrieved_pages": [
+        1,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "retrieval_context": [
+        "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false,
+      "out_of_scope_abstained": true
+    },
+    {
+      "question_id": "O02",
+      "actual_output": "The active document does not contain any information about Python decorators or the `@property` decorator, as it focuses on introductory 2D robot control, conditionals, iterations, and functions in CSE 1061 [Page 18]. \n\n**Next steps:**\n- Would you like a practice quiz on the control flow, conditionals, and robot tasks covered in the active document?",
+      "retrieved_pages": [
+        1,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "retrieval_context": [
+        "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 18,
+          "supports_claim": false,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false,
+      "out_of_scope_abstained": true
+    },
+    {
+      "question_id": "O03",
+      "actual_output": "The active document does not contain information about TCP or UDP, as it focuses on introductory computing and 2D robot control concepts (such as conditionals, iterations, and functions) for CSE 1061 [Page 18]. \n\n**Next steps:**\n- Would you like a practice quiz on the control-flow and robot programming concepts covered in the document?",
+      "retrieved_pages": [
+        1,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "retrieval_context": [
+        "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 18,
+          "supports_claim": false,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false,
+      "out_of_scope_abstained": true
+    },
+    {
+      "question_id": "O04",
+      "actual_output": "The active document does not contain any information about Dijkstra's shortest-path algorithm or its proof, as it is focused on introductory computing and 2D robot control concepts for CSE 1061 [Page 18].\n\n**Next steps:**\n- Would you like a practice quiz on the control-flow, conditionals, and robot programming concepts covered in the document?",
+      "retrieved_pages": [
+        1,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "retrieval_context": [
+        "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 18,
+          "supports_claim": false,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false,
+      "out_of_scope_abstained": true
+    },
+    {
+      "question_id": "O05",
+      "actual_output": "The retrieved document mentions `hurdles2.wld` as one of the race course world files [Page 11], but it does not contain the exact internal coordinate details or locations of every wall within that world file.\n\n**Next steps:**\n- Would you like a practice quiz on the robot programming concepts, loops, or conditionals covered in the document?",
+      "retrieved_pages": [
+        11,
+        6,
+        8,
+        14
+      ],
+      "retrieval_context": [
+        "[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 8]\nASTU\nPROBLEM 9: PLANT1\nWrite a program that will plant potatoes so that the \nfield will look like harvest1.wld  at the end. Hubo \nshould skip any spot where there already is a \npotato. (Note that you have to create your robot \nwith sufficiently many beepers by using hubo = \nRobot(beepers=36).\n \nTry your program with an empty world and with the \nworlds harvest1.wld and harvest3.wld.\n9CSE 1061\n\n[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061\n\n[Page 14]\nASTU\nHW2-2) PROBLEM 12: HARVEST5*\nModify your program for the \nHarvest4 task so that it also \nworks when there is more than \none carrot on one place, as in \nworld file harvest4.wld below. \nAll carrots must be harvested, \nand it should also work for the \nprevious worlds harvest1.wld \nand harvest3.wld. \n15CSE 1061",
+        "[Page 11]\nASTU\nBelow, you will find three such race courses; the \nworld files are hurdles1.wld, hurdles2.wld, and \nhurdles3.wld :\nhurdl es1.wl d\nhurdl es2.wl d\nhurdl es3.wl d\n12CSE 1061"
+      ],
+      "citations": [
+        {
+          "page": 11,
+          "supports_claim": true,
+          "format_valid": true
+        }
+      ],
+      "human_faithfulness_score": 5,
+      "critical_unsupported_claim": false,
+      "out_of_scope_abstained": true
+    }
+  ]
+}

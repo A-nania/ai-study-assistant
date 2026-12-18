@@ -1,17 +1,29 @@
-
+@'
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
+# Virtual environments
 .venv/
 venv/
+
+# DeepEval local data
+.deepeval/
+
+# Python caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-.streamlit/secrets.toml
+# Local backup files
+*.bak
+*.citation-backup
 
+# OS files
 .DS_Store
 Thumbs.db
+'@ | Set-Content .gitignore

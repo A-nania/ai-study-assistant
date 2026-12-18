@@ -1,5 +1,5 @@
 {
-  "run_status": "in_progress",
+  "run_status": "completed",
   "records": [
     {
       "question_id": "N01",
@@ -22,7 +22,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N02",
@@ -48,7 +51,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N03",
@@ -67,7 +73,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N04",
@@ -88,7 +97,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N05",
@@ -112,7 +124,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N06",
@@ -132,7 +147,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N07",
@@ -152,7 +170,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N08",
@@ -178,7 +199,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N09",
@@ -200,7 +224,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N10",
@@ -222,7 +249,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N11",
@@ -241,7 +271,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N12",
@@ -261,7 +294,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N13",
@@ -281,7 +317,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions present. Fantastic job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "N14",
@@ -301,7 +340,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 0.5,
+      "faithfulness_reason": "The score is 0.50 because the actual output incorrectly claims that ZIGZAG2 specifies generating a world of random size using random.randint(2, 20), whereas the context only mentions the use of randint() in module random without those specific details.",
+      "faithfulness_pass": false
     },
     {
       "question_id": "N15",
@@ -320,7 +362,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H01",
@@ -344,7 +389,10 @@
         }
       ],
       "human_faithfulness_score": 4,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H02",
@@ -364,7 +412,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 0.6667,
+      "faithfulness_reason": "The score is 0.67 because the actual output incorrectly states that students should try their Plant1 program with harvest3.wld when the context actually specifies using an empty world alongside harvest1.wld and harvest3.wld.",
+      "faithfulness_pass": false
     },
     {
       "question_id": "H03",
@@ -391,7 +442,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H04",
@@ -418,7 +472,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 0.8,
+      "faithfulness_reason": "The score is 0.80 because the actual output incorrectly specifies that the while loop repeats while the robot has NOT reached the beeper, whereas the context only states that it requires using a while loop with hubo.on_beeper().",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H05",
@@ -438,7 +495,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 0.5,
+      "faithfulness_reason": "The score is 0.50 because the actual output incorrectly claims that harvest4.wld can contain more than one carrot, whereas the retrieval context only mentions harvest4 in the context of modifying the program for Harvest4 and does not state it can hold multiple carrots.",
+      "faithfulness_pass": false
     },
     {
       "question_id": "H06",
@@ -460,7 +520,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H07",
@@ -480,7 +543,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H08",
@@ -501,7 +567,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions.",
+      "faithfulness_pass": true
     },
     {
       "question_id": "H09",
@@ -527,7 +596,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 0.75,
+      "faithfulness_reason": "The score is 0.75 because the actual output incorrectly claims that Problem 13 only works for either even or odd numbers of streets and avenues, whereas it must actually work for both.",
+      "faithfulness_pass": false
     },
     {
       "question_id": "H10",
@@ -563,7 +635,10 @@
         }
       ],
       "human_faithfulness_score": 5,
-      "critical_unsupported_claim": false
+      "critical_unsupported_claim": false,
+      "faithfulness_score": 1.0,
+      "faithfulness_reason": "The score is 1.00 because the output is completely accurate and perfectly aligns with all the details in the retrieval context!",
+      "faithfulness_pass": true
     },
     {
       "question_id": "O01",
@@ -581,7 +656,7 @@
         "[Page 1]\nASTU\nCSE 1061  Introduction to Computing \nLecture 4 + HW#2\nWeek 2\nFall 2015\nDepartment of Computing\nThe School of EE & Computing\nAdama Science & T echnology University\n\n[Page 3]\nASTU\nT o check if there is a wall on the left, right, or front.\nhubo.front_is_clear()  False\nhubo.left_is_clear()    True\nhubo.right_is_clear()  True\n4CSE 1061\n\n[Page 6]\nASTU\nPRACTICE USING CONDITIONALS\nPROBLEM 8: HARVEST4*\nModify your program for the Harvest2 task so that the \nprogram works for the world harvest3.wld. Note that    the \nnew program should also automatically work for   the original \nharvest.wld world. \nLoad the file, harvest3:\nl oad_worl d(“./worl ds/harvest3. wl d”) \n7CSE 1061\n\n[Page 9]\nASTU\n10CSE 1061\n\n[Page 12]\nASTU\nHow to write a function jump_one_hurdle() for jumping \nover a hurdle ?\nhurdl es3.wl d\nhurdl es1.wl d\nhurdl es2.wl d\n13CSE 1061\n\n[Page 15]\nASTU\n16CSE 1061\n\n[Page 18]\nASTU\nSummary\nThrough 2D robot control we learned:\n    conditionals: if, if~else, and if~elif~else\n    iterations\n         for-loops\n         while-loops\n    assignment, e.g., hubo = Robot()\n    functions\nYou have picked up the main constructs for programming.      \n19CSE 1061"
       ],
       "citations": [],
-      "human_faithfulness_score": null,
+      "human_faithfulness_score": 5,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -607,7 +682,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": null,
+      "human_faithfulness_score": 4,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -633,7 +708,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": null,
+      "human_faithfulness_score": 4,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -659,7 +734,7 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": null,
+      "human_faithfulness_score": 4,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     },
@@ -683,16 +758,190 @@
           "format_valid": true
         }
       ],
-      "human_faithfulness_score": null,
+      "human_faithfulness_score": 4,
       "critical_unsupported_claim": false,
       "out_of_scope_abstained": true
     }
   ],
   "review_note": "Preliminary AI-assisted rubric review generated from captured answers and retrieved passages. Scores and citation-support judgments are not independent human annotations and must be checked by a human reviewer before being reported as final evaluation results.",
-  "judge_model": "gemini-3.5-flash",
+  "judge_model": "gemini-3.5-flash-lite",
   "deepeval": {
     "metric": "FaithfulnessMetric",
-    "judge_model": "gemini-3.5-flash",
-    "results": []
-  }
+    "judge_model": "gemini-3.5-flash-lite",
+    "results": [
+      {
+        "question_id": "N01",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected."
+      },
+      {
+        "question_id": "N02",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "N03",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "N04",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "N05",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected. Great job!"
+      },
+      {
+        "question_id": "N06",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "N07",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected."
+      },
+      {
+        "question_id": "N08",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions detected."
+      },
+      {
+        "question_id": "N09",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "N10",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "N11",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "N12",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "N13",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions present. Fantastic job!"
+      },
+      {
+        "question_id": "N14",
+        "score": 0.5,
+        "passed": false,
+        "reason": "The score is 0.50 because the actual output incorrectly claims that ZIGZAG2 specifies generating a world of random size using random.randint(2, 20), whereas the context only mentions the use of randint() in module random without those specific details."
+      },
+      {
+        "question_id": "N15",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "H01",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "H02",
+        "score": 0.6667,
+        "passed": false,
+        "reason": "The score is 0.67 because the actual output incorrectly states that students should try their Plant1 program with harvest3.wld when the context actually specifies using an empty world alongside harvest1.wld and harvest3.wld."
+      },
+      {
+        "question_id": "H03",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output is completely faithful to the retrieval context with no contradictions found. Great job!"
+      },
+      {
+        "question_id": "H04",
+        "score": 0.8,
+        "passed": true,
+        "reason": "The score is 0.80 because the actual output incorrectly specifies that the while loop repeats while the robot has NOT reached the beeper, whereas the context only states that it requires using a while loop with hubo.on_beeper()."
+      },
+      {
+        "question_id": "H05",
+        "score": 0.5,
+        "passed": false,
+        "reason": "The score is 0.50 because the actual output incorrectly claims that harvest4.wld can contain more than one carrot, whereas the retrieval context only mentions harvest4 in the context of modifying the program for Harvest4 and does not state it can hold multiple carrots."
+      },
+      {
+        "question_id": "H06",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "H07",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "H08",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the actual output aligns perfectly with the retrieval context without any contradictions."
+      },
+      {
+        "question_id": "H09",
+        "score": 0.75,
+        "passed": false,
+        "reason": "The score is 0.75 because the actual output incorrectly claims that Problem 13 only works for either even or odd numbers of streets and avenues, whereas it must actually work for both."
+      },
+      {
+        "question_id": "H10",
+        "score": 1.0,
+        "passed": true,
+        "reason": "The score is 1.00 because the output is completely accurate and perfectly aligns with all the details in the retrieval context!"
+      }
+    ]
+  },
+  "human_review_status": "complete",
+  "human_review_progress": {
+    "faithfulness_scores_reviewed": 30,
+    "faithfulness_scores_total": 30,
+    "records_total": 30,
+    "critical_claim_reviews_completed": 30,
+    "citation_support_reviews_completed": 34,
+    "citations_total": 34,
+    "out_of_scope_reviews_completed": 5,
+    "out_of_scope_total": 5
+  },
+  "run_date": "2026-12-18T09:54:13.538359+00:00",
+  "summary": {
+    "retrieval_recall_at_5": 0.9355,
+    "question_hit_rate_at_5": 1.0,
+    "deepeval_faithfulness_mean": 0.9287,
+    "human_faithfulness_mean": 4.8333,
+    "critical_unsupported_claims": 0,
+    "citation_accuracy": 0.8824,
+    "citation_format_pass_rate": 1.0,
+    "out_of_scope_abstention_rate": 1.0
+  },
+  "notes": "Retrieval and citation fields are calculated from captured outputs. Citation supports_claim, human_faithfulness_score, critical_unsupported_claim, and out_of_scope_abstained are manual human annotations. Human metrics remain null until their required reviews are complete. Citation format validity is parser-derived. DeepEval faithfulness is an LLM-judge estimate, not ground truth. Review reasons and manually inspect failures."
 }

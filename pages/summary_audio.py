@@ -7,6 +7,7 @@ import streamlit as st
 
 from ai import generate_audio_recap, generate_summary, verify_quote_in_page
 from core.errors import safe_user_message
+from prompts import PROMPT_VERSION
 from ui import render_page_header
 
 # The cache is shared by every session on the server, so bound its size and
@@ -20,7 +21,14 @@ CACHE_TTL_SECONDS = 6 * 60 * 60
     max_entries=CACHE_MAX_ENTRIES,
     ttl=CACHE_TTL_SECONDS,
 )
-def _cached_summary(doc_hash: str, formatted_text: str, pages: list[dict]):
+def _cached_summary(
+    doc_hash: str,
+    formatted_text: str,
+    pages: list[dict],
+    prompt_version: str = PROMPT_VERSION,
+):
+    # prompt_version is part of the cache key, so a prompt change is not
+    # hidden behind a summary cached under the previous prompt.
     return generate_summary(formatted_text, pages=pages)
 
 
@@ -274,6 +282,14 @@ def render(doc_hash: str, formatted_text: str, pages: list[dict]):
             f'</div>',
             unsafe_allow_html=True,
         )
+
+        removed = getattr(summary, "_removed_page_references", 0)
+        if removed:
+            st.caption(
+                f"{removed} generated "
+                f"{'entry was' if removed == 1 else 'entries were'} removed "
+                "because they cited pages this document does not have."
+            )
 
         st.download_button(
             "Export Summary (.md)",

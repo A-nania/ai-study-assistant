@@ -113,3 +113,18 @@ def test_agent_offers_rather_than_gives_general_knowledge_for_uncovered_question
 
 def test_agent_cites_one_page_per_marker():
     assert "never [Page 5, 8]" in prompts.AGENT_SYSTEM_INSTRUCTION
+
+
+def test_summary_prompt_without_pages_omits_the_range_rule():
+    prompt = prompts.summary_prompt("[Page 1]\nText")
+
+    assert "The source has" not in prompt
+    assert "Take page numbers only from the [Page N] markers" in prompt
+
+
+def test_summary_prompt_ignores_numbers_printed_in_the_text():
+    prompt = prompts.summary_prompt("[Page 1]\nText", [1, 2])
+
+    assert "The source has pages 1 to 2." in prompt
+    assert "slide numbers" in prompt
+    assert 'references like "page 7" to another' in prompt

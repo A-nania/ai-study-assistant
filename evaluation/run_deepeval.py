@@ -21,6 +21,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "evaluation" / "test_questions.json"
 DEFAULT_RESULTS = ROOT / "evaluation" / "results.json"
+DOCUMENT_PAGE_COUNT = 18
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -32,9 +33,70 @@ def load_json(path: Path) -> dict[str, Any]:
         raise SystemExit(f"Invalid JSON in {path}: {exc}") from exc
 
 
+def _validate_questions(questions: list[dict]) -> None:
+    """Reject malformed dataset entries before their fields are used."""
+    seen_ids: set[str] = set()
+    valid_categories = {"normal", "hard", "out_of_scope"}
+
+    for index, question in enumerate(questions):
+        if not isinstance(question, dict):
+            raise SystemExit(
+                f"Question at index {index} must be an object."
+            )
+        question_id = question.get("id")
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise SystemExit(
+                f"Question at index {index} must have a non-empty string id."
+            )
+        if question_id in seen_ids:
+            raise SystemExit("Each dataset question must have a unique id.")
+        seen_ids.add(question_id)
+
+        category = question.get("category")
+        if not isinstance(category, str) or category not in valid_categories:
+            raise SystemExit(
+                f"{question_id}: category must be normal, hard, or out_of_scope."
+            )
+        if (
+            not isinstance(question.get("question"), str)
+            or not question["question"].strip()
+        ):
+            raise SystemExit(f"{question_id}: question must be a non-empty string.")
+        evidence_pages = question.get("evidence_pages")
+        if not isinstance(evidence_pages, list) or any(
+            type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT
+            for page in evidence_pages
+        ):
+            raise SystemExit(
+                f"{question_id}: evidence_pages must contain only positive "
+                f"integer page numbers from 1 to {DOCUMENT_PAGE_COUNT}."
+            )
+        if category != "out_of_scope" and not evidence_pages:
+            raise SystemExit(
+                f"{question_id}: in-scope questions must have at least one "
+                "expected evidence page."
+            )
+
+
 def validate_records(questions: list[dict], records: list[dict]) -> None:
+    _validate_questions(questions)
     expected_ids = {item["id"] for item in questions}
-    by_id = {item.get("question_id"): item for item in records}
+    by_id: dict[str, dict] = {}
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise SystemExit(
+                f"Result record at index {index} must be an object."
+            )
+        question_id = record.get("question_id")
+        if not isinstance(question_id, str) or not question_id.strip():
+            raise SystemExit(
+                f"Result record at index {index} must have a non-empty "
+                "string question_id."
+            )
+        if question_id in by_id:
+            raise SystemExit("Each result record must have a unique question_id.")
+        by_id[question_id] = record
 
     if len(by_id) != len(records):
         raise SystemExit("Each result record must have a unique question_id.")
@@ -63,8 +125,24 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             raise SystemExit(f"{question['id']}: actual_output must be a string.")
         if not isinstance(record["retrieved_pages"], list):
             raise SystemExit(f"{question['id']}: retrieved_pages must be a list.")
+        if any(
+            type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT
+            for page in record["retrieved_pages"]
+        ):
+            raise SystemExit(
+                f"{question['id']}: retrieved_pages must contain only "
+                f"integer page numbers from 1 to {DOCUMENT_PAGE_COUNT}."
+            )
         if not isinstance(record["retrieval_context"], list):
             raise SystemExit(f"{question['id']}: retrieval_context must be a list.")
+        if any(
+            not isinstance(passage, str) or not passage.strip()
+            for passage in record["retrieval_context"]
+        ):
+            raise SystemExit(
+                f"{question['id']}: retrieval_context must contain only "
+                "non-empty strings."
+            )
         if not isinstance(record["citations"], list):
             raise SystemExit(f"{question['id']}: citations must be a list.")
         score = record["human_faithfulness_score"]
@@ -85,6 +163,12 @@ def validate_records(questions: list[dict], records: list[dict]) -> None:
             if not isinstance(citation, dict):
                 raise SystemExit(
                     f"{question['id']}: each citation must be an object."
+                )
+            page = citation.get("page")
+            if type(page) is not int or not 1 <= page <= DOCUMENT_PAGE_COUNT:
+                raise SystemExit(
+                    f"{question['id']}: each citation needs a positive "
+                    f"integer page number from 1 to {DOCUMENT_PAGE_COUNT}."
                 )
             supports = citation.get("supports_claim")
             if supports is not None and type(supports) is not bool:
@@ -156,7 +240,6 @@ def _is_daily_quota_error(exc: BaseException) -> bool:
 
 def _is_retryable_service_error(exc: BaseException) -> bool:
     """Recognize transient Gemini/API capacity and server errors."""
-    # A daily quota limit will not be fixed by retrying.
     if _is_daily_quota_error(exc):
         return False
 
@@ -168,8 +251,6 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
         if status in {429, 500, 502, 503, 504}:
             return True
 
-        # Gemini requests can also fail transiently at the HTTP transport
-        # layer without an HTTP status code (for example, a dropped socket).
         transient_transport_errors = {
             "RemoteProtocolError",
             "ConnectError",
@@ -205,6 +286,86 @@ def _is_retryable_service_error(exc: BaseException) -> bool:
     return False
 
 
+def _get_deepeval_state(result_data: dict[str, Any]) -> dict[str, Any]:
+    """Return saved DeepEval state only when it has the expected object shape."""
+    previous = result_data.get("deepeval", {})
+    return previous if isinstance(previous, dict) else {}
+
+
+def _parse_valid_judge_score(raw_score: Any) -> float | None:
+    """Parse a valid faithfulness score, returning None for invalid values."""
+    if isinstance(raw_score, bool):
+        return None
+
+    try:
+        score = float(raw_score)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+    if not math.isfinite(score) or not 0 <= score <= 1:
+        return None
+
+    return score
+
+
+def _validated_judge_score(raw_score: Any, question_id: str) -> float:
+    """Reject invalid judge output before it can enter saved evaluation metrics."""
+    score = _parse_valid_judge_score(raw_score)
+    if score is None:
+        try:
+            numeric_score = (
+                not isinstance(raw_score, bool)
+                and float(raw_score)
+            )
+        except (TypeError, ValueError, OverflowError):
+            numeric_score = False
+
+        if numeric_score:
+            raise SystemExit(
+                f"{question_id}: DeepEval returned a faithfulness score "
+                "outside the valid range [0, 1]."
+            )
+
+        raise SystemExit(
+            f"{question_id}: DeepEval returned an invalid faithfulness score."
+        )
+
+    return score
+
+
+def _filter_resumable_results(
+    previous_results: Any,
+    in_scope_ids: set[str],
+) -> list[dict]:
+    """Keep one valid saved judge result per in-scope question."""
+    if not isinstance(previous_results, list):
+        return []
+
+    evaluated = []
+    seen_ids: set[str] = set()
+
+    for item in previous_results:
+        if not isinstance(item, dict):
+            continue
+
+        question_id = item.get("question_id")
+        if (
+            not isinstance(question_id, str)
+            or question_id not in in_scope_ids
+            or question_id in seen_ids
+        ):
+            continue
+
+        score = _parse_valid_judge_score(item.get("score"))
+        if score is None:
+            continue
+
+        evaluated.append({**item, "score": score})
+        seen_ids.add(question_id)
+
+    return evaluated
+
+
 def evaluate_faithfulness(
     questions: list[dict],
     records_by_id: dict[str, dict],
@@ -236,22 +397,17 @@ def evaluate_faithfulness(
         async_mode=False,
     )
 
-    previous = result_data.get("deepeval", {})
+    previous = _get_deepeval_state(result_data)
+    in_scope_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+
     if previous.get("judge_model") == judge_model:
-        evaluated = []
-        for item in previous.get("results", []):
-            if not isinstance(item, dict):
-                continue
-            question_id = item.get("question_id")
-            if question_id not in records_by_id:
-                continue
-            try:
-                score = float(item["score"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if not math.isfinite(score) or not 0 <= score <= 1:
-                continue
-            evaluated.append({**item, "score": score})
+        evaluated = _filter_resumable_results(
+            previous.get("results", []), in_scope_ids
+        )
     else:
         evaluated = []
         for record in records_by_id.values():
@@ -263,16 +419,8 @@ def evaluate_faithfulness(
                 record.pop(key, None)
 
     completed_ids = {item["question_id"] for item in evaluated}
-    scores: list[float] = []
-    for item in evaluated:
-        try:
-            scores.append(float(item["score"]))
-        except (KeyError, TypeError, ValueError):
-            pass
+    total = len(in_scope_ids)
 
-    total = sum(
-        question["category"] != "out_of_scope" for question in questions
-    )
     print(
         f"Resuming: {len(completed_ids)}/{total} in-scope questions already "
         f"evaluated with {judge_model}."
@@ -300,8 +448,6 @@ def evaluate_faithfulness(
             retrieval_context=record["retrieval_context"],
         )
 
-        # DeepEval already retries internally. This outer retry is deliberately
-        # small and only handles transient API capacity/server failures.
         for attempt in range(2):
             try:
                 metric.measure(test_case)
@@ -345,9 +491,8 @@ def evaluate_faithfulness(
                 )
                 time.sleep(delay)
 
-        score = float(metric.score)
+        score = _validated_judge_score(metric.score, question["id"])
         passed = bool(metric.is_successful())
-        scores.append(score)
         record["faithfulness_score"] = round(score, 4)
         record["faithfulness_reason"] = metric.reason
         record["faithfulness_pass"] = passed
@@ -364,9 +509,11 @@ def evaluate_faithfulness(
             f"({len(evaluated)}/{total} saved)"
         )
 
+    valid_evaluated = _filter_resumable_results(evaluated, in_scope_ids)
+    scores = [item["score"] for item in valid_evaluated]
     mean = sum(scores) / len(scores) if scores else None
-    return mean, evaluated
 
+    return mean, valid_evaluated
 
 
 def _human_review_metrics(
@@ -375,19 +522,12 @@ def _human_review_metrics(
     records: list[dict],
 ) -> dict[str, Any]:
     """Calculate human-review completion using only applicable annotations."""
-    in_scope_ids = {
-        question["id"]
-        for question in questions
-        if question["category"] != "out_of_scope"
-    }
-    in_scope_records = [records_by_id[qid] for qid in in_scope_ids]
-
     reviewed_scores = [
         record["human_faithfulness_score"]
-        for record in in_scope_records
+        for record in records
         if type(record.get("human_faithfulness_score")) is int
     ]
-    faithfulness_complete = len(reviewed_scores) == len(in_scope_records)
+    faithfulness_complete = len(reviewed_scores) == len(records)
     human_mean = (
         sum(reviewed_scores) / len(reviewed_scores)
         if reviewed_scores and faithfulness_complete else None
@@ -441,7 +581,7 @@ def _human_review_metrics(
         "all_citations": all_citations,
         "progress": {
             "faithfulness_scores_reviewed": len(reviewed_scores),
-            "faithfulness_scores_total": len(in_scope_records),
+            "faithfulness_scores_total": len(records),
             "records_total": len(records),
             "critical_claim_reviews_completed": len(reviewed_critical),
             "citation_support_reviews_completed": len(reviewed_citations),
@@ -452,6 +592,28 @@ def _human_review_metrics(
             "out_of_scope_total": len(out_of_scope_records),
         },
     }
+
+
+def _stored_deepeval_mean(
+    questions: list[dict],
+    deepeval_data: dict[str, Any],
+) -> float | None:
+    """Return the mean of valid, unique saved in-scope judge scores."""
+    expected_ids = {
+        question["id"]
+        for question in questions
+        if question["category"] != "out_of_scope"
+    }
+
+    results = deepeval_data.get("results", [])
+    if not isinstance(results, list):
+        raise SystemExit("deepeval.results must be a list.")
+
+    valid_results = _filter_resumable_results(results, expected_ids)
+    scores = [item["score"] for item in valid_results]
+
+    return sum(scores) / len(scores) if scores else None
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -467,12 +629,35 @@ def main() -> int:
         action="store_true",
         help="Validate the captured 30-question result file without calling Gemini.",
     )
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help=(
+            "Calculate and save deterministic metrics from captured and "
+            "reviewed data without calling Gemini. Partial DeepEval mean is "
+            "reported while the status remains pending until all 25 "
+            "in-scope judge scores exist."
+        ),
+    )
     args = parser.parse_args()
+
+    if args.validate_only and args.report_only:
+        parser.error("--validate-only and --report-only cannot be used together.")
 
     dataset = load_json(args.questions)
     result_data = load_json(args.results)
-    questions = dataset.get("questions", [])
-    records = result_data.get("records", [])
+    if not isinstance(dataset, dict):
+        raise SystemExit("Questions file must contain a JSON object.")
+    if not isinstance(result_data, dict):
+        raise SystemExit("Results file must contain a JSON object.")
+
+    questions = dataset.get("questions")
+    if not isinstance(questions, list):
+        raise SystemExit("Questions file must contain a 'questions' list.")
+    records = result_data.get("records")
+    if not isinstance(records, list):
+        raise SystemExit("Results file must contain a 'records' list.")
+
     validate_records(questions, records)
     records_by_id = {item["question_id"]: item for item in records}
 
@@ -480,17 +665,33 @@ def main() -> int:
         print(f"Validated {len(records)} result records. No model calls made.")
         return 0
 
-    mean, judge_results = evaluate_faithfulness(
-        questions,
-        records_by_id,
-        args.judge_model,
-        args.results,
-        result_data,
-    )
+    if args.report_only:
+        deepeval_data = result_data.get("deepeval", {})
+        if not isinstance(deepeval_data, dict):
+            raise SystemExit("deepeval must be an object.")
+        judge_results = deepeval_data.get("results", [])
+        mean = _stored_deepeval_mean(questions, deepeval_data)
+        effective_judge_model = (
+            deepeval_data.get("judge_model")
+            or result_data.get("judge_model")
+            or args.judge_model
+        )
+    else:
+        mean, judge_results = evaluate_faithfulness(
+            questions,
+            records_by_id,
+            args.judge_model,
+            args.results,
+            result_data,
+        )
+        effective_judge_model = args.judge_model
 
     in_scope = [
-        q for q in questions if q["category"] != "out_of_scope"
+        question for question in questions
+        if question["category"] != "out_of_scope"
     ]
+    in_scope_ids = {question["id"] for question in in_scope}
+
     retrieval_hits = 0
     relevant_total = 0
     for question in in_scope:
@@ -553,12 +754,29 @@ def main() -> int:
     )
     result_data["human_review_progress"] = human_metrics["progress"]
 
-    result_data["run_status"] = (
-        "completed" if human_review_complete
-        else "deepeval_completed_human_review_pending"
+    # Use the same filtering function as the mean and resume logic.
+    # This keeps progress and completion consistent with the reported score.
+    valid_judge_results = _filter_resumable_results(
+        judge_results,
+        in_scope_ids,
     )
+    deepeval_scored_count = len(valid_judge_results)
+    deepeval_total = len(in_scope)
+    deepeval_complete = (
+        deepeval_scored_count == deepeval_total and mean is not None
+    )
+
+    if human_review_complete and deepeval_complete:
+        result_data["run_status"] = "completed"
+    elif human_review_complete:
+        result_data["run_status"] = "human_review_completed_deepeval_pending"
+    elif deepeval_complete:
+        result_data["run_status"] = "deepeval_completed_human_review_pending"
+    else:
+        result_data["run_status"] = "in_progress"
+
     result_data["run_date"] = datetime.now(UTC).isoformat()
-    result_data["judge_model"] = args.judge_model
+    result_data["judge_model"] = effective_judge_model
     result_data["summary"] = {
         "retrieval_recall_at_5": (
             round(retrieval_recall, 4)
@@ -592,11 +810,14 @@ def main() -> int:
             if abstention_checks and abstention_review_complete else None
         ),
     }
-    result_data["deepeval"] = {
-        "metric": "FaithfulnessMetric",
-        "judge_model": args.judge_model,
-        "results": judge_results,
-    }
+
+    if not args.report_only:
+        result_data["deepeval"] = {
+            "metric": "FaithfulnessMetric",
+            "judge_model": effective_judge_model,
+            "results": valid_judge_results,
+        }
+
     result_data["notes"] = (
         "Retrieval and citation fields are calculated from captured outputs. "
         "Citation supports_claim, human_faithfulness_score, "
@@ -606,6 +827,7 @@ def main() -> int:
         "DeepEval faithfulness is an LLM-judge estimate, not ground truth. "
         "Review reasons and manually inspect failures."
     )
+
     args.results.write_text(
         json.dumps(result_data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -626,6 +848,17 @@ def main() -> int:
         f"DeepEval faithfulness mean: {mean:.3f}"
         if mean is not None
         else "DeepEval faithfulness mean: n/a"
+    )
+    print(
+        f"DeepEval progress: {deepeval_scored_count}/{deepeval_total} "
+        f"({deepeval_scored_count / deepeval_total:.1%})"
+        if deepeval_total
+        else "DeepEval progress: n/a"
+    )
+    print(
+        "DeepEval status: complete"
+        if deepeval_complete
+        else "DeepEval status: pending"
     )
     print(
         f"Human faithfulness mean: {human_faithfulness_mean:.2f}/5"
@@ -655,7 +888,7 @@ def main() -> int:
     )
     print(
         f"Human review status: {result_data['human_review_status']} "
-        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} in-scope faithfulness scores)"
+        f"({len(reviewed_scores)}/{human_metrics['progress']['faithfulness_scores_total']} faithfulness scores)"
     )
     print(f"Updated {args.results}")
     return 0

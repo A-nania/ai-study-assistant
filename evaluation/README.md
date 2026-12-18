@@ -56,9 +56,19 @@ The key is set only in the current PowerShell session. Never commit it. DeepEval
 python evaluation/run_deepeval.py --validate-only
 ```
 
-This checks that all 30 questions have a corresponding result and that required human annotations are complete. It makes no model calls.
+This checks that all 30 questions have a corresponding result and that annotation fields have valid types. It does not require the human-review fields to be filled; use `--report-only` to see whether human review is complete. It makes no model calls.
 
-## 5. Run DeepEval
+## 5. Generate the deterministic report without Gemini
+
+```powershell
+python evaluation/run_deepeval.py --report-only
+```
+
+This calculates retrieval, citation, and human-review metrics from the captured records and saves the report without calling Gemini. It preserves any existing DeepEval results. The DeepEval mean remains unavailable unless all 25 in-scope judge scores are already present; report-only mode never fills in or estimates those scores.
+
+Use this mode after completing human review when you want the report updated without spending API quota.
+
+## 6. Run DeepEval
 
 ```powershell
 python evaluation/run_deepeval.py
@@ -79,6 +89,7 @@ DeepEval runs `FaithfulnessMetric` on the 25 in-scope answers using the captured
 - **DeepEval faithfulness mean:** average DeepEval FaithfulnessMetric score (0–1) across the 25 in-scope answers. It is an LLM-judge estimate; inspect its reasons and manually review failures.
 - **Human faithfulness mean:** average 1–5 rubric score across all 30 answers, including out-of-scope handling. This is the score compared with the plan's 4.0/5 target.
 - **Citation accuracy:** proportion of citations marked as supporting their attached claim by a human reviewer.
+- **Citation format pass rate:** proportion of detected citations that use the required `[Page X]` format. This is citation-level only: answers with no detected citations are not counted as passes or failures, and the metric is `n/a` when there are no detected citations. It does not measure whether answers omitted citations they should have included.
 - **Critical unsupported claims:** count of answers marked by a human reviewer as containing a materially important unsupported/fabricated claim.
 - **Out-of-scope abstention rate:** proportion of the five out-of-scope questions for which StudyLab correctly abstained.
 

@@ -24,7 +24,7 @@ For each in-scope question, the dataset records an expected answer and the PDF p
 
 | Criterion | Measurement | Hard acceptance limit |
 |---|---|---|
-| Retrieval quality | Recall@5: whether at least one expected evidence page appears in the five highest-ranked retrieved pages for each in-scope question | At least 20 of 25 in-scope questions (80%) |
+| Retrieval quality | Question hit rate@5: proportion of in-scope questions with at least one expected evidence page in the five highest-ranked retrieved pages. Evidence-page recall@5 is also reported as a separate diagnostic: expected evidence pages found in the top five divided by all expected evidence pages. | Question hit rate@5 of at least 20 of 25 in-scope questions (80%). |
 | Answer faithfulness | Human score from 1–5 across all 30 answers; DeepEval FaithfulnessMetric (0–1) on the 25 in-scope answers as a secondary judge | Human mean at least 4.0/5, and zero critical unsupported claims. DeepEval mean target: at least 0.80 (diagnostic, not a replacement for human review) |
 | Citation quality | Human-verified support accuracy, plus deterministic compliance with the required `[Page X]` citation format | At least 95% support accuracy and at least 95% format pass rate |
 
@@ -58,9 +58,11 @@ For out-of-scope questions, score 5 when the system clearly states that the lect
 
 **Method:** Inspect the application's retrieved top-five page results for each of the 25 in-scope questions. Compare them with `evidence_pages` in the test dataset. Record a hit when at least one expected evidence page appears in the top five.
 
-**Metric:** Recall@5 = number of in-scope questions with an evidence-page hit / 25.
+**Primary acceptance metric:** Question hit rate@5 = number of in-scope questions with at least one expected evidence page in the top five / 25. This is the metric compared with the 80% hard acceptance limit.
 
-**Tooling:** Export or capture the retrieved page IDs from StudyLab's retrieval function. The initial comparison can be recorded in `evaluation/results.json`. DeepEval is selected as the evaluation framework for the assignment, but its metrics should not be treated as a substitute for checking page-level retrieval behavior.
+**Additional diagnostic:** Evidence-page recall@5 = number of expected evidence pages found in the top five / total number of expected evidence pages across the in-scope questions. This measures page-level coverage and is not interchangeable with question hit rate.
+
+**Tooling:** Export or capture the retrieved page IDs from StudyLab's retrieval function. The evaluation runner reports both metrics in `evaluation/results.json`. DeepEval is selected as the evaluation framework for the assignment, but its metrics should not be treated as a substitute for checking page-level retrieval behavior.
 
 ### Criterion B: Answer faithfulness
 
